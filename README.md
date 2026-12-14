@@ -18,7 +18,8 @@
   <a href="https://github.com/Linarez12/Tumbao/releases/latest"><b>⬇️ Descargar APK</b></a> ·
   <a href="https://linarez12.github.io/Tumbao/"><b>🌐 Página web</b></a> ·
   <a href="https://linarez12.github.io/Tumbao/pachanga/"><b>🎉 Entrar a una Pachanga</b></a> ·
-  <a href="CHANGELOG.md"><b>🆕 Novedades</b></a>
+  <a href="CHANGELOG.md"><b>🆕 Novedades</b></a> ·
+  <a href="https://ko-fi.com/linares12"><b>☕ Apoyar</b></a>
 </p>
 
 <p align="center">
@@ -71,6 +72,14 @@ Necesitas JDK 17 o 21 y el Android SDK 35:
 - Si YouTube cambia algo y deja de sonar, lo primero es subir la versión de NewPipeExtractor en `app/build.gradle.kts`.
 
 </details>
+
+## ☕ Apoya a Tumbao
+
+Tumbao es y seguirá siendo gratis. Si te sirve y quieres darme una mano para seguir mejorándola, invítame un cafecito. ¡Cada uno cuenta! 💗
+
+<p align="center">
+  <a href="https://ko-fi.com/linares12"><img src="https://img.shields.io/badge/Inv%C3%ADtame_un_caf%C3%A9-Ko--fi-FF5C8A?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Invítame un café en Ko-fi" height="42"></a>
+</p>
 
 ## 📜 Licencia y créditos
 

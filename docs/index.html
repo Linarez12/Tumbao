@@ -35,7 +35,7 @@ h1,h2,h3{font-family:var(--h);letter-spacing:-.02em;line-height:1.02}
 .grad{background:linear-gradient(100deg,var(--pink) 0%,var(--peach) 55%,var(--gold) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 /* Botones */
-.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:99px;font-weight:700;font-size:16px;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s;will-change:transform}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 26px;border-radius:99px;font-weight:700;font-size:16px;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s;will-change:transform}
 .btn:active{transform:scale(.97)}
 .btn svg{width:20px;height:20px}
 .btn-main{background:var(--pink);color:#fff;box-shadow:0 10px 30px -8px rgba(255,92,138,.6)}
@@ -191,6 +191,20 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:50px 0 60px;colo
 .foot a:hover{color:var(--cream)}
 .small{margin-top:30px;font-size:13px;opacity:.75}
 
+
+/* Cafecito */
+.coffee{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;gap:40px;align-items:center;border-radius:40px;padding:56px 60px;background:linear-gradient(135deg,#3a2418 0%,#2a1a24 55%,#1E1526 100%);border:1px solid rgba(255,179,138,.18)}
+.coffee .cup{font-size:92px;line-height:1;filter:drop-shadow(0 16px 24px rgba(0,0,0,.4));animation:bob 3.4s ease-in-out infinite}
+.coffee h2{font-size:clamp(32px,4vw,48px);margin:14px 0 10px}
+.coffee .lead{max-width:560px}
+.steam{position:absolute;left:96px;top:30px;display:flex;gap:10px}
+.steam i{width:6px;height:34px;border-radius:6px;background:linear-gradient(transparent,rgba(255,246,240,.35));animation:steam 2.6s ease-in-out infinite;opacity:0}
+.steam i:nth-child(2){animation-delay:.6s}.steam i:nth-child(3){animation-delay:1.2s}
+@keyframes steam{0%{transform:translateY(16px) scaleY(.6);opacity:0}40%{opacity:1}100%{transform:translateY(-22px) scaleY(1.1);opacity:0}}
+.btn-kofi{background:#FFB38A;color:#2B1B3D;box-shadow:0 10px 30px -8px rgba(255,179,138,.6);white-space:nowrap}
+.btn-kofi:hover{transform:translateY(-2px);box-shadow:0 16px 40px -10px rgba(255,179,138,.75)}
+@media(max-width:860px){.coffee{grid-template-columns:1fr;text-align:center;padding:44px 26px}.coffee .lead{margin:0 auto}.coffee .cup{margin:0 auto}.steam{left:50%;margin-left:-26px;top:14px}}
+
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
@@ -204,6 +218,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:50px 0 60px;colo
   <a class="l" href="#pachanga">Pachanga</a>
   <a class="l" href="#tour">Recorrido</a>
   <a class="l" href="#faq">Preguntas</a>
+  <a class="l" href="#apoyar">☕ Apoyar</a>
   <a class="l" href="https://github.com/Linarez12/Tumbao" target="_blank" rel="noopener">GitHub</a>
   <a class="btn btn-main" href="#descargar">Descargar</a>
 </div></nav>
@@ -385,11 +400,25 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:50px 0 60px;colo
   </div>
 </section>
 
+<section class="sec" id="apoyar" style="padding-top:20px">
+  <div class="wrap">
+    <div class="coffee reveal">
+      <div class="cup">☕</div>
+      <div>
+        <span class="eyebrow">💗 Apoya a Tumbao</span>
+        <h2>¿Te gusta Tumbao?<br><span class="grad">Invítame un cafecito.</span></h2>
+        <p class="lead">Tumbao es y seguirá siendo gratis. Si te sirve y quieres darme una mano para seguir mejorándola, puedes apoyarme con lo que gustes en Ko-fi. ¡Cada cafecito cuenta!</p>
+      </div>
+      <a class="btn btn-kofi" href="https://ko-fi.com/linares12" target="_blank" rel="noopener">☕ Apóyame en Ko-fi</a>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="faq" style="padding-top:20px">
   <div class="wrap">
     <div style="text-align:center"><span class="eyebrow reveal">💬 Preguntas</span><h2 class="reveal">Lo que siempre preguntan.</h2></div>
     <div class="faq">
-      <details><summary>¿Es gratis?</summary><p>Sí, completamente. No tiene suscripciones, compras dentro de la app ni publicidad propia.</p></details>
+      <details><summary>¿Es gratis?</summary><p>Sí, completamente. No tiene suscripciones, compras dentro de la app ni publicidad propia. Si quieres apoyar el proyecto, puedes <a href="https://ko-fi.com/linares12">invitarme un cafecito en Ko-fi</a>.</p></details>
       <details><summary>¿Necesito una cuenta?</summary><p>No. Puedes iniciar sesión con tu cuenta de YouTube si quieres (ayuda cuando YouTube se pone estricto), pero es opcional. Tus playlists, Me gusta y perfiles se guardan en tu teléfono.</p></details>
       <details><summary>¿Por qué no está en la Play Store?</summary><p>Tumbao reproduce música de YouTube, y ese tipo de apps no se permite en la Play Store. Por eso se instala con el APK de las <a href="https://github.com/Linarez12/Tumbao/releases">Releases de GitHub</a>, igual que NewPipe o Metrolist.</p></details>
       <details><summary>¿Es seguro instalar el APK?</summary><p>El código completo es público en GitHub y cada APK lo compila GitHub automáticamente desde ese código. Bájalo siempre de esta página o de las Releases oficiales.</p></details>
@@ -407,7 +436,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:50px 0 60px;colo
         <a class="brand" href="#" style="margin-bottom:12px"><img src="assets/tumbi.svg" alt="" style="width:34px">Tumbao</a>
         <p>Hecho con cariño en Guatemala por Osbin. Software libre bajo licencia GPL-3.0.</p>
       </div>
-      <div><h4>App</h4><a href="#descargar">Descargar</a><a href="https://github.com/Linarez12/Tumbao/releases">Todas las versiones</a><a href="pachanga/">Entrar a una Pachanga</a><a href="https://github.com/Linarez12/Tumbao/blob/main/CHANGELOG.md">Novedades</a></div>
+      <div><h4>App</h4><a href="#descargar">Descargar</a><a href="https://github.com/Linarez12/Tumbao/releases">Todas las versiones</a><a href="pachanga/">Entrar a una Pachanga</a><a href="https://github.com/Linarez12/Tumbao/blob/main/CHANGELOG.md">Novedades</a><a href="https://ko-fi.com/linares12">☕ Invítame un café</a></div>
       <div><h4>Gracias a</h4><a href="https://github.com/realidkroo/Mochy-Music">Mochy Music</a><a href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</a><a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a><a href="https://lrclib.net">LRCLib</a></div>
     </div>
     <p class="small">Tumbao no está afiliado a YouTube, Google, Spotify ni Apple. Todas las marcas pertenecen a sus dueños.</p>
