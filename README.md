@@ -164,8 +164,8 @@ Proyecto personal y educativo. Bajar contenido de YouTube va contra sus término
 ## Compilar y publicar
 
 - Cada `push` a `main` compila los APK en GitHub Actions (pestaña *Actions* → último run → *Artifacts*).
-- Para publicar una versión: crea una etiqueta, por ejemplo `git tag v0.8.0 && git push origin v0.8.0`, y los APK
-  aparecen solos en *Releases*.
+- Al subir una **versión nueva** (cambia `versionName` en `app/build.gradle.kts`) se publica sola una *Release*
+  `vX.Y.Z` con los APK. También se puede con una etiqueta `git tag v0.8.0 && git push origin v0.8.0`.
 - **Firma:** para que los APK de GitHub se instalen encima de los que ya tienes, agrega el secreto
   `TUMBAO_KEYSTORE_B64` (Settings → Secrets and variables → Actions) con tu llave en base64
   (`base64 -w0 ~/.android/debug.keystore`). Sin ese secreto se firma con otra llave y hay que desinstalar antes.
