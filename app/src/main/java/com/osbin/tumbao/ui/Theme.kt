@@ -142,7 +142,11 @@ fun TumbaoTheme(content: @Composable () -> Unit) {
     val dynScheme = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         (if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)) else null
 
-    val base = if (dark) darkPalette(pure, accent, dynScheme?.primary) else lightPalette(accent, dynScheme?.primary)
+    // "Color de la canción": el acento de toda la app sale de la portada que suena (como Metrolist/Mochy)
+    val songOn by s.songColor.collectAsStateWithLifecycle()
+    val songColor by SongColor.color.collectAsStateWithLifecycle()
+    val song = if (songOn) songColor?.let { animateColorAsState(it, tween(800), label = "song").value } else null
+    val base = if (dark) darkPalette(pure, accent, song ?: dynScheme?.primary) else lightPalette(accent, song ?: dynScheme?.primary)
     val bg by animateColorAsState(base.bg, tween(300), label = "bg")
     val text by animateColorAsState(base.text, tween(300), label = "tx")
     val pal = base.copy(bg = bg, text = text)
@@ -164,5 +168,25 @@ fun TumbaoTheme(content: @Composable () -> Unit) {
     ) {
         // Esto arregla las letras negras en modo oscuro: TODO texto hereda el color del tema.
         CompositionLocalProvider(LocalPalette provides pal, LocalContentColor provides pal.text, content = content)
+    }
+}
+
+
+/** Color vivo de la portada que suena (para el acento de toda la app). */
+object SongColor {
+    val color = kotlinx.coroutines.flow.MutableStateFlow<Color?>(null)
+    private var forUrl: String? = null
+
+    suspend fun update(ctx: android.content.Context, url: String?) {
+        if (url == null || url == forUrl) return
+        forUrl = url
+        val res = coil.Coil.imageLoader(ctx).execute(coil.request.ImageRequest.Builder(ctx).data(url).allowHardware(false).size(128).build())
+        val bmp = (res.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return
+        val p = androidx.palette.graphics.Palette.from(bmp).generate()
+        val sw = p.vibrantSwatch ?: p.lightVibrantSwatch ?: p.mutedSwatch ?: p.dominantSwatch ?: return
+        // que se lea bien sobre fondo oscuro y claro
+        val hsv = FloatArray(3); android.graphics.Color.colorToHSV(sw.rgb, hsv)
+        hsv[1] = hsv[1].coerceIn(0.45f, 0.9f); hsv[2] = hsv[2].coerceIn(0.65f, 0.95f)
+        color.value = Color(android.graphics.Color.HSVToColor(hsv))
     }
 }

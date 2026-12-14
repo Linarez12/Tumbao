@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -74,6 +75,8 @@ fun HomeScreen(player: PlayerConnection) {
         loading = false
     }
     val nearby by com.osbin.tumbao.pachanga.PachangaDiscovery.nearby.collectAsStateWithLifecycle()
+    val online by com.osbin.tumbao.data.NetworkState.online.collectAsStateWithLifecycle()
+    val downloadsOffline by TumbaoApp.repo.library.downloads.collectAsStateWithLifecycle()
     val hero = forYou.firstOrNull() ?: trending.firstOrNull()
     val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         in 5..11 -> "Buenos días"; in 12..18 -> "Buenas tardes"; else -> "Buenas noches"
@@ -90,6 +93,22 @@ fun HomeScreen(player: PlayerConnection) {
                 CircleIcon(Icons.Rounded.Celebration, "Pachanga") { nav.push(Route.Pachanga) }
                 Spacer(Modifier.width(8.dp))
                 CircleIcon(Icons.Rounded.Settings, "Ajustes") { nav.push(Route.Settings) }
+            }
+        }
+        // Sin internet: lo descargado primero (como el modo sin conexión de Mochy)
+        if (!online) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(18.dp)).background(T.card).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.WifiOff, null, tint = T.muted)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Estás sin internet", style = MaterialTheme.typography.titleMedium)
+                        Text(if (downloadsOffline.isEmpty()) "Descarga canciones o playlists para escucharlas así." else "Puedes escuchar tus ${downloadsOffline.size} descargas.",
+                            style = MaterialTheme.typography.bodySmall, color = T.muted)
+                    }
+                    if (downloadsOffline.isNotEmpty()) PillButton("Escuchar", Icons.Rounded.PlayArrow, bg = T.accent, fg = T.onAccent) { player.play(downloadsOffline.shuffled()) }
+                }
             }
         }
         // Como la Jam: si alguien en tu Wi-Fi tiene una Pachanga, te invita

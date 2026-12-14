@@ -133,6 +133,8 @@ fun SettingsScreen() {
             SettingSwitch("Negro puro", "En modo oscuro usa negro total (ahorra batería en pantallas AMOLED)", pure) { s.setPureBlack(it) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 SettingSwitch("Colores de tu fondo de pantalla", "Material You: toma el color de acento de tu fondo", dynamic) { s.setDynamicColor(it) }
+            val songColor by s.songColor.collectAsStateWithLifecycle()
+            SettingSwitch("Color de la canción", "El acento de toda la app cambia con la portada de lo que suena", songColor) { s.setSongColor(it) }
             Column(Modifier.padding(vertical = 12.dp).then(if (dynamic) Modifier.background(Color.Transparent) else Modifier)) {
                 Text("Color de acento", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 18.dp),
                     color = if (dynamic) T.muted else T.text)
@@ -254,6 +256,16 @@ fun SettingsScreen() {
             SettingSwitch("Ahorro de datos", "Usar la calidad de audio más baja", saver) { s.setDataSaver(it) }
             SettingSwitch("Saltar partes sin música", "Intros habladas y finales de los videos, con SponsorBlock", sponsor) { s.setSponsorBlock(it) }
             SettingSwitch("Saltar silencios", "Quita silencios al inicio, al final y entre partes", skipSil) { s.setSkipSilence(it) }
+            val keep by s.keepPlaying.collectAsStateWithLifecycle()
+            val resume by s.resumeOnConnect.collectAsStateWithLifecycle()
+            val mute by s.pauseOnMute.collectAsStateWithLifecycle()
+            val skipErr by s.skipOnError.collectAsStateWithLifecycle()
+            val swipe by s.miniSwipe.collectAsStateWithLifecycle()
+            SettingSwitch("Seguir sonando al cerrar la app", "Si lo apagas, al quitar Tumbao de recientes se detiene la música", keep) { s.setKeepPlaying(it) }
+            SettingSwitch("Reanudar al conectar audífonos o bocina", "Si la música se pausó al desconectarlos", resume) { s.setResumeOnConnect(it) }
+            SettingSwitch("Pausar con el volumen en 0", "Y sigue sola cuando lo subes", mute) { s.setPauseOnMute(it) }
+            SettingSwitch("Si una canción no carga, pasar a la siguiente", "Si fallan 3 seguidas se detiene (seguro es el internet)", skipErr) { s.setSkipOnError(it) }
+            SettingSwitch("Deslizar el mini reproductor", "A los lados para cambiar de canción", swipe) { s.setMiniSwipe(it) }
         } }
         item { SettingsGroup("Transiciones") {
             val fade by s.crossfade.collectAsStateWithLifecycle()
@@ -303,6 +315,10 @@ fun SettingsScreen() {
             }
             SettingSwitch("Pronunciación", "Letras en coreano, japonés, ruso… con su lectura en letras latinas", roman) { s.setLyricsRomanize(it) }
             SettingSwitch("Karaoke", "La línea que suena se va pintando palabra por palabra", karaoke) { s.setLyricsKaraoke(it) }
+            val glow by s.lyricsGlow.collectAsStateWithLifecycle()
+            SettingSwitch("Brillo en la línea que suena", "Un resplandor suave sobre la letra activa", glow) { s.setLyricsGlow(it) }
+            val pauseHist by s.pauseSearchHistory.collectAsStateWithLifecycle()
+            SettingSwitch("Pausar historial de búsquedas", "No guardar lo que buscas", pauseHist) { s.setPauseSearchHistory(it) }
         } }
         item { SettingsGroup("Biblioteca") {
             SettingInfo(Icons.Rounded.Download, "Importar playlists", "Spotify, Apple Music, Deezer, YouTube Music o CSV") { nav.push(Route.Import()) }

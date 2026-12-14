@@ -64,7 +64,9 @@ fun SearchScreen(player: PlayerConnection) {
     fun go(q: String) {
         if (repo.importer.extractUrl(q)?.let { repo.importer.detect(it) } != null) { nav.push(Route.Import(q)); return }
         text = q; submitted = q.trim(); focus.clearFocus()
+        repo.library.settings.addSearch(q)
     }
+    val recentSearches by repo.library.settings.searchHistory.collectAsStateWithLifecycle()
 
     LaunchedEffect(nav.pendingSearch) { nav.pendingSearch?.let { q -> nav.pendingSearch = null; go(q) } }
     LaunchedEffect(submitted, filter) {
@@ -142,6 +144,17 @@ fun SearchScreen(player: PlayerConnection) {
                 items(items, key = { (it.browseId ?: it.videoId).orEmpty() }) { b -> BrowseRow(b) { openItem(b, nav, player) } }
             }
         } else {
+            if (recentSearches.isNotEmpty()) {
+                item { SectionHeader("Búsquedas recientes", "Borrar") { repo.library.settings.clearSearches() } }
+                items(recentSearches.take(8), key = { "h$it" }) { h ->
+                    Row(Modifier.fillMaxWidth().clickable { go(h) }.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.History, null, Modifier.size(20.dp), tint = T.muted)
+                        Spacer(Modifier.width(16.dp))
+                        Text(h, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1)
+                        IconButton(onClick = { repo.library.settings.removeSearch(h) }) { Icon(Icons.Rounded.Close, "Quitar", Modifier.size(18.dp), tint = T.muted) }
+                    }
+                }
+            }
             item { ImportBanner("Trae tus playlists", "De Spotify, Apple Music, Deezer, YouTube Music o CSV") { nav.push(Route.Import()) } }
             item {
                 SectionHeader("Ánimos y momentos")

@@ -34,7 +34,7 @@ import java.io.File
 @Composable
 fun PachangaRemoteScreen(code: String, player: PlayerConnection) {
     val nav = LocalNav.current
-    val profile = TumbaoApp.repo.profiles.current.value
+    val profile by TumbaoApp.repo.profiles.current.collectAsState()
     var web by remember { mutableStateOf<WebView?>(null) }
     androidx.activity.compose.BackHandler { if (web?.canGoBack() == true) web?.goBack() else nav.pop() }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }

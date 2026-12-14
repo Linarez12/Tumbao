@@ -262,7 +262,7 @@ class PlaylistImporter(private val http: OkHttpClient, private val innerTube: In
 
     // ------------------------- CSV -------------------------
     fun parseCsv(content: String, fileName: String): ImportedList {
-        val rows = csvRows(content.removePrefix("﻿"))
+        val rows = csvRows(content.removePrefix(""))
         if (rows.isEmpty()) throw ImportException("El archivo está vacío.")
         val head = rows.first().map { norm(it) }
         fun col(vararg names: String) = head.indexOfFirst { h -> names.any { h == it || h.startsWith(it) } }

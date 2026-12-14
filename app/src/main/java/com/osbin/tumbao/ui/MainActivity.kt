@@ -2,6 +2,8 @@ package com.osbin.tumbao.ui
 
 import android.Manifest
 import android.content.Intent
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -68,6 +70,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(i: Intent?) {
+        if (i?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            // "Ok Google, pon … en Tumbao": busca y pone la primera; sin nada dicho, tus Me gusta
+            val q = i.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
+            lifecycleScope.launch {
+                val repo = com.osbin.tumbao.TumbaoApp.repo
+                var waited = 0
+                while (!player.isConnected && waited < 8000) { kotlinx.coroutines.delay(100); waited += 100 }
+                val songs = if (q.isBlank()) repo.library.favorites.value.shuffled() else runCatching { repo.search(q).take(1) }.getOrDefault(emptyList())
+                songs.firstOrNull()?.let { if (q.isBlank()) player.play(songs) else player.playRadio(it) }
+            }
+            return
+        }
         val text = when (i?.action) {
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_VIEW -> i.dataString
@@ -92,6 +106,8 @@ private fun Root(player: PlayerConnection, shared: MutableStateFlow<String?>) {
     val hasSong = state.current != null
 
     val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val nowArt = player.state.collectAsStateWithLifecycle().value.current?.artwork
+    LaunchedEffect(nowArt) { runCatching { SongColor.update(appCtx, nowArt) } }
     DisposableEffect(Unit) {
         com.osbin.tumbao.pachanga.PachangaDiscovery.startDiscovery(appCtx)
         onDispose { com.osbin.tumbao.pachanga.PachangaDiscovery.stopDiscovery() }

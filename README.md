@@ -46,6 +46,19 @@ Tumbao es software libre bajo **GPL-3.0** (archivo `LICENSE`). La sincronía de 
 (`app/src/main/java/com/osbin/tumbao/sync/`) está adaptada de
 [Mochy Music](https://github.com/realidkroo/Mochy-Music) (GPL-3.0), con su crédito en cada archivo.
 
+## Novedades 0.9
+
+- **Color de la canción**: el acento de toda la app cambia con la portada que suena.
+- **Fondo de video** en el reproductor (el videoclip mudo detrás, como Mochy).
+- **Brillo** en la línea de la letra que suena.
+- **Deslizar el mini reproductor** a los lados para cambiar de canción.
+- **Búsquedas recientes** (con opción de pausarlas o borrarlas).
+- **Sin internet**: aviso en Inicio con botón para escuchar tus descargas.
+- Comportamiento: seguir sonando al cerrar la app (opcional), reanudar al conectar audífonos o bocina,
+  pausar con el volumen en 0, y pasar a la siguiente si una canción no carga (se detiene si fallan 3 seguidas).
+- "Ok Google, pon … en Tumbao".
+- Revisión con Android Lint: 0 errores.
+
 ## Novedades 0.8.1
 
 - **Motor de audio más rápido y aguantador**: en Automático arranca NewPipe y, si en 4 s no contesta (o falla), entra yt-dlp

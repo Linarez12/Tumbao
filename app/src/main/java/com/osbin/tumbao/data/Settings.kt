@@ -20,7 +20,7 @@ enum class Accent(val label: String, val argb: Long) {
     Rojo("Rojo", 0xFFFF4D4D),
 }
 
-enum class PlayerBackground(val label: String) { Art("Color de la portada"), Blur("Portada difuminada"), Plain("Liso (negro/blanco)") }
+enum class PlayerBackground(val label: String) { Art("Color de la portada"), Blur("Portada difuminada"), Video("Video de la canción"), Plain("Liso (negro/blanco)") }
 
 enum class HomeSection(val label: String) {
     Hero("Destacado"), Recent("Escuchado recientemente"), Mix("Para ti"), Because("Porque escuchas…"),
@@ -173,4 +173,34 @@ class Settings(context: Context) {
     private val _quality = MutableStateFlow(runCatching { AudioQuality.valueOf(p.getString("audio_quality", "Auto")!!) }.getOrDefault(AudioQuality.Auto))
     val audioQuality: StateFlow<AudioQuality> = _quality.asStateFlow()
     fun setAudioQuality(v: AudioQuality) { _quality.value = v; p.edit().putString("audio_quality", v.name).apply() }
+
+    // ---- 0.9: comportamiento como Mochy / Metrolist ----
+    private fun flag(key: String, def: Boolean) = MutableStateFlow(p.getBoolean(key, def))
+    private val _keepPlaying = flag("keep_playing", true); val keepPlaying: StateFlow<Boolean> = _keepPlaying.asStateFlow()
+    fun setKeepPlaying(v: Boolean) = set(_keepPlaying, "keep_playing", v)
+    private val _resumeConnect = flag("resume_connect", true); val resumeOnConnect: StateFlow<Boolean> = _resumeConnect.asStateFlow()
+    fun setResumeOnConnect(v: Boolean) = set(_resumeConnect, "resume_connect", v)
+    private val _pauseMute = flag("pause_mute", false); val pauseOnMute: StateFlow<Boolean> = _pauseMute.asStateFlow()
+    fun setPauseOnMute(v: Boolean) = set(_pauseMute, "pause_mute", v)
+    private val _skipErr = flag("skip_error", true); val skipOnError: StateFlow<Boolean> = _skipErr.asStateFlow()
+    fun setSkipOnError(v: Boolean) = set(_skipErr, "skip_error", v)
+    private val _songColor = flag("song_color", false); val songColor: StateFlow<Boolean> = _songColor.asStateFlow()
+    fun setSongColor(v: Boolean) = set(_songColor, "song_color", v)
+    private val _glow = flag("lyrics_glow", true); val lyricsGlow: StateFlow<Boolean> = _glow.asStateFlow()
+    fun setLyricsGlow(v: Boolean) = set(_glow, "lyrics_glow", v)
+    private val _miniSwipe = flag("mini_swipe", true); val miniSwipe: StateFlow<Boolean> = _miniSwipe.asStateFlow()
+    fun setMiniSwipe(v: Boolean) = set(_miniSwipe, "mini_swipe", v)
+    private val _pauseSearch = flag("pause_search_history", false); val pauseSearchHistory: StateFlow<Boolean> = _pauseSearch.asStateFlow()
+    fun setPauseSearchHistory(v: Boolean) = set(_pauseSearch, "pause_search_history", v)
+
+    /** Búsquedas recientes (las últimas 15). */
+    private val _searches = MutableStateFlow(p.getString("search_history", "")!!.split("\n").filter { it.isNotBlank() })
+    val searchHistory: StateFlow<List<String>> = _searches.asStateFlow()
+    fun addSearch(q: String) {
+        val t = q.trim(); if (t.length < 2 || _pauseSearch.value) return
+        _searches.value = (listOf(t) + _searches.value.filterNot { it.equals(t, true) }).take(15)
+        p.edit().putString("search_history", _searches.value.joinToString("\n")).apply()
+    }
+    fun removeSearch(q: String) { _searches.value = _searches.value - q; p.edit().putString("search_history", _searches.value.joinToString("\n")).apply() }
+    fun clearSearches() { _searches.value = emptyList(); p.edit().remove("search_history").apply() }
 }

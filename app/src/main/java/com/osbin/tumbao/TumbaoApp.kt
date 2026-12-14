@@ -11,6 +11,7 @@ class TumbaoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.osbin.tumbao.data.NetworkState.start(this)
         repo = MusicRepo(Library(this), this)
         com.osbin.tumbao.data.Sesion.revisar()
     }

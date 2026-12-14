@@ -82,9 +82,31 @@ fun rememberArtColor(url: String?): Color {
 fun MiniPlayer(player: PlayerConnection, onOpen: () -> Unit) {
     val s by player.state.collectAsStateWithLifecycle()
     val song = s.current ?: return
+    // Deslizar a los lados para cambiar de canción (como Spotify/Metrolist)
+    val swipeOn by TumbaoApp.repo.library.settings.miniSwipe.collectAsStateWithLifecycle()
+    val dx = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val limit = with(density) { 90.dp.toPx() }
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(22.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+            .graphicsLayer { translationX = dx.value; alpha = 1f - (kotlin.math.abs(dx.value) / (limit * 3)).coerceAtMost(0.5f) }
+            .clip(RoundedCornerShape(22.dp))
             .background(T.p.navBar).clickable(onClick = onOpen)
+            .then(if (!swipeOn) Modifier else Modifier.pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            when {
+                                dx.value < -limit -> { dx.animateTo(-limit * 3); player.next(); dx.snapTo(limit * 2); dx.animateTo(0f) }
+                                dx.value > limit -> { dx.animateTo(limit * 3); player.previous(); dx.snapTo(-limit * 2); dx.animateTo(0f) }
+                                else -> dx.animateTo(0f)
+                            }
+                        }
+                    },
+                    onDragCancel = { scope.launch { dx.animateTo(0f) } },
+                ) { _, d -> scope.launch { dx.snapTo(dx.value + d) } }
+            })
     ) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             // En modo video el video sigue aquí en pequeño, en lugar de la portada (como Spotify)
@@ -143,6 +165,7 @@ private fun PlayerContent(player: PlayerConnection, onClose: () -> Unit) {
         com.osbin.tumbao.data.PlayerBackground.Art -> artColor
         com.osbin.tumbao.data.PlayerBackground.Blur -> lerp(artColor, Black, 0.55f)
         com.osbin.tumbao.data.PlayerBackground.Plain -> Color(0xFF0A0A0B)
+        com.osbin.tumbao.data.PlayerBackground.Video -> Color(0xFF050505)
     }
     var pagerOpen by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -172,13 +195,19 @@ private fun PlayerContent(player: PlayerConnection, onClose: () -> Unit) {
                 ) { _, dy -> scope.launch { dragY.snapTo((dragY.value + dy).coerceAtLeast(0f)) } }
             }
     ) {
+        val videoBg = bgMode == com.osbin.tumbao.data.PlayerBackground.Video && !VideoMode.on
+        if (videoBg) Box(Modifier.fillMaxSize()) {
+            // Fondo de video (como Mochy): el videoclip mudo detrás de todo, oscurecido para que se lea
+            VideoPane(player, song, Modifier.fillMaxSize(), fill = true, showStatus = false)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Black.copy(alpha = 0.35f), 0.5f to Black.copy(alpha = 0.45f), 1f to Black.copy(alpha = 0.85f))))
+        }
         if (bgMode == com.osbin.tumbao.data.PlayerBackground.Blur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             AsyncImage(song.artwork, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(70.dp).alpha(0.55f))
         }
         // Carátula de borde a borde arriba (o el video), desvanecida hacia el color de fondo
         if (VideoMode.on) Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp)) {
             VideoPane(player, song, Modifier.fillMaxWidth())
-        } else Box(Modifier.fillMaxWidth().aspectRatio(0.92f)) {
+        } else if (!videoBg) Box(Modifier.fillMaxWidth().aspectRatio(0.92f)) {
             AsyncImage(song.artwork, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to bg)))
             Box(Modifier.fillMaxWidth().height(120.dp).background(Brush.verticalGradient(listOf(Black.copy(alpha = 0.35f), Color.Transparent))))
@@ -435,6 +464,7 @@ private fun LyricsPage(song: com.osbin.tumbao.data.Song, lyrics: Lyrics?, player
     val target by settings.lyricsLang.collectAsStateWithLifecycle()
     val romanOn by settings.lyricsRomanize.collectAsStateWithLifecycle()
     val karaoke by settings.lyricsKaraoke.collectAsStateWithLifecycle()
+    val glow by settings.lyricsGlow.collectAsStateWithLifecycle()
     val plainLines = remember(lyrics) { lyrics?.plain?.lines().orEmpty() }
     val sourceLines = remember(lyrics) { lyrics?.synced?.takeIf { it.isNotEmpty() }?.map { it.text } ?: plainLines }
     var extras by remember(song.id, target) { mutableStateOf<com.osbin.tumbao.data.LyricsExtras?>(null) }
@@ -527,7 +557,9 @@ private fun LyricsPage(song: com.osbin.tumbao.data.Song, lyrics: Lyrics?, player
                         val b by animateFloatAsState(if (isActive) 0f else 2.5f, label = "b")
                         Column(Modifier.fillMaxWidth().alpha(a).blur(b.dp).clickableNoRipple { onSeek(l.timeMs) }.padding(vertical = 10.dp)) {
                             val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = lyricsSize.sp, lineHeight = (lyricsSize * 1.23f).sp,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, letterSpacing = (-0.8).sp, color = White)
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, letterSpacing = (-0.8).sp, color = White,
+                                // brillo suave en la línea que suena (como Mochy)
+                                shadow = if (isActive && glow) androidx.compose.ui.graphics.Shadow(White.copy(alpha = 0.55f), blurRadius = 28f) else null)
                             if (isActive && karaoke && l.text.isNotBlank())
                                 Text(karaokeText(l, lines.getOrNull(i + 1)?.timeMs ?: (l.timeMs + 5000), positionMs), style = style)
                             else Text(l.text.ifBlank { "♪" }, style = style)

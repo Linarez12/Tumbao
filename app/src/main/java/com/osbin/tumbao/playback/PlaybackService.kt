@@ -36,6 +36,7 @@ import java.io.IOException
 
 const val SONG_SCHEME = "tumbao"
 
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
     .setMediaId(id)
     .setUri("$SONG_SCHEME://song/$id")
@@ -66,6 +67,7 @@ class PlaybackService : MediaLibraryService() {
     private var loadingRadioFor: String? = null
     private val retried = mutableSetOf<String>()
     private val tracker = ListenTracker()
+    private var errorSkips = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -107,6 +109,7 @@ class PlaybackService : MediaLibraryService() {
         AudioFx.attach(player, scope)
         AudioOutput.init(this)
         AudioOutput.apply()
+        Behaviors.attach(this, player, scope)
         SponsorBlock.watch(player, scope)
         Crossfade.run(player, scope)
         QueueStore.restore(this, player)
@@ -117,6 +120,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onAudioSessionIdChanged(audioSessionId: Int) = AudioFx.onSessionId(audioSessionId)
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 tracker.onPlaying(isPlaying)
+                if (isPlaying) errorSkips = 0
                 if (!isPlaying) QueueStore.save(this@PlaybackService, player)
             }
             override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
@@ -142,8 +146,10 @@ class PlaybackService : MediaLibraryService() {
                     runCatching { AudioCache.get(this@PlaybackService).removeResource(id) }
                     player.prepare()
                     player.play()
-                } else if (player.hasNextMediaItem() &&
-                    generateSequence(error as Throwable) { it.cause }.any { "unavailable" in (it.message ?: "").lowercase() }
+                } else if (player.hasNextMediaItem() && (
+                    generateSequence(error as Throwable) { it.cause }.any { "unavailable" in (it.message ?: "").lowercase() } ||
+                        // "Si una canción no carga, pasar a la siguiente": pero si fallan 3 seguidas es la red, no la canción
+                        (repo.library.settings.skipOnError.value && ++errorSkips <= 3))
                 ) {
                     // Sólo se salta si ESA canción no está disponible (no si YouTube bloqueó la red).
                     player.seekToNextMediaItem()
@@ -187,6 +193,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
+        // "Seguir sonando al cerrar la app": si está apagado, deslizar la app la detiene
+        if (p != null && !TumbaoApp.repo.library.settings.keepPlaying.value) { p.pause(); stopSelf(); return }
         if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
     }
 

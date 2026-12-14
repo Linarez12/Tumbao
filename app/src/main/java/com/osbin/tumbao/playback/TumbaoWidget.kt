@@ -31,6 +31,7 @@ object WidgetUpdater {
     private var title = "Tumbao"; private var artist = "Toca para abrir"; private var playing = false
     private var art: Bitmap? = null; private var artFor: String? = null
 
+    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
     private fun button(ctx: Context, code: Int): PendingIntent {
         val i = Intent(Intent.ACTION_MEDIA_BUTTON)
             .setComponent(ComponentName(ctx, androidx.media3.session.MediaButtonReceiver::class.java))
