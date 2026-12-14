@@ -1,17 +1,462 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tumbao</title>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbao · Tu música, con tumbao</title>
+<meta name="description" content="Tumbao es una app de música gratis y de código abierto para Android: YouTube Music sin anuncios en la app, letras sincronizadas con traducción, videoclips, playlists importadas y la Pachanga para poner música entre amigos.">
+<meta name="theme-color" content="#160F1C">
+<meta property="og:title" content="Tumbao · Tu música, con tumbao">
+<meta property="og:description" content="Música gratis para Android con letras, videos y la Pachanga para poner música entre amigos.">
+<meta property="og:image" content="https://linarez12.github.io/Tumbao/assets/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/tumbi.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#120d18;color:#fff;font-family:system-ui,sans-serif;text-align:center}
-main{max-width:420px;padding:32px}h1{font-size:44px;margin:8px 0}p{color:#cbbfd6;line-height:1.5}
-a.b{display:block;margin:12px 0;padding:14px;border-radius:16px;background:#ff5c8a;color:#fff;text-decoration:none;font-weight:700}
-a.s{background:#2a2033}
-</style></head>
-<body><main>
-<div style="font-size:64px">🍡🎵</div>
-<h1>Tumbao</h1>
-<p>Música de YouTube para Android, con letras, videos, playlists y la Pachanga para poner música entre amigos.</p>
-<a class="b" href="https://github.com/Linarez12/Tumbao/releases/latest">Descargar el APK</a>
-<a class="b s" href="pachanga/">Entrar a una Pachanga</a>
-<a class="b s" href="https://github.com/Linarez12/Tumbao">Código en GitHub</a>
-</main></body></html>
+:root{
+  --bg:#160F1C; --bg2:#1E1526; --card:#251B2E; --card2:#2F2339; --line:rgba(255,246,240,.09);
+  --cream:#FFF6F0; --muted:#BDAFC4; --pink:#FF5C8A; --pink2:#FF8FB0; --peach:#FFB38A; --gold:#FFC53D; --lila:#A98BFF; --mint:#5BE3B0;
+  --r:28px; --max:1180px;
+  --h:'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--cream);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--h);letter-spacing:-.02em;line-height:1.02}
+.sec{padding:110px 0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--peach);background:rgba(255,179,138,.1);border:1px solid rgba(255,179,138,.22);padding:7px 14px;border-radius:99px}
+.sec h2{font-size:clamp(38px,5.4vw,64px);margin:18px 0 16px}
+.lead{color:var(--muted);font-size:clamp(17px,1.6vw,19px);max-width:620px}
+.grad{background:linear-gradient(100deg,var(--pink) 0%,var(--peach) 55%,var(--gold) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Botones */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:99px;font-weight:700;font-size:16px;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s;will-change:transform}
+.btn:active{transform:scale(.97)}
+.btn svg{width:20px;height:20px}
+.btn-main{background:var(--pink);color:#fff;box-shadow:0 10px 30px -8px rgba(255,92,138,.6)}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 16px 40px -10px rgba(255,92,138,.75)}
+.btn-ghost{background:rgba(255,246,240,.07);border:1px solid var(--line)}
+.btn-ghost:hover{background:rgba(255,246,240,.12)}
+
+/* Barra */
+nav{position:fixed;inset:16px 16px auto;z-index:50;display:flex;justify-content:center;pointer-events:none}
+.navin{pointer-events:auto;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px;border-radius:99px;background:rgba(30,21,38,.72);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);box-shadow:0 10px 40px -16px rgba(0,0,0,.6)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--h);font-weight:800;font-size:20px;margin-right:10px}
+.brand img{width:34px;height:34px}
+.navin a.l{padding:9px 14px;border-radius:99px;font-weight:500;font-size:15px;color:var(--muted);transition:color .2s,background .2s}
+.navin a.l:hover{color:var(--cream);background:rgba(255,246,240,.06)}
+.navin .btn{padding:10px 18px;font-size:15px}
+@media(max-width:860px){.navin a.l{display:none}}
+
+/* Hero */
+.hero{position:relative;padding:150px 0 40px;overflow:hidden}
+.glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;pointer-events:none}
+.g1{width:560px;height:560px;background:#FF5C8A;top:-160px;left:-140px;opacity:.28}
+.g2{width:520px;height:520px;background:#FFB38A;top:120px;right:-180px;opacity:.22}
+.g3{width:420px;height:420px;background:#A98BFF;bottom:-180px;left:35%;opacity:.18}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr;text-align:center}.hero .lead{margin:0 auto}.cta{justify-content:center}}
+.hero-grid>div:first-child{position:relative;z-index:5}
+.hero .lead{max-width:540px}
+.hero h1{font-size:clamp(46px,5.6vw,84px);margin:22px 0 22px}
+.hero h1 .tumbi-ico{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.meta{margin-top:18px;color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+.hero-grid > div:first-child .meta{justify-content:inherit}
+@media(max-width:960px){.meta{justify-content:center}}
+.meta b{color:var(--cream);font-weight:600}
+
+/* Teléfonos */
+.phones{position:relative;height:640px}
+.phone{position:absolute;width:280px;border-radius:44px;padding:9px;background:linear-gradient(160deg,#3a2c45,#120c17);box-shadow:0 40px 80px -30px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06) inset}
+.phone img{border-radius:36px;width:100%}
+.phone::after{content:"";position:absolute;top:16px;left:50%;width:74px;height:20px;margin-left:-37px;border-radius:20px;background:#0b070e}
+.p1{left:50%;top:10px;margin-left:-140px;z-index:3;animation:float 7s ease-in-out infinite}
+.p2{left:50%;top:70px;margin-left:-330px;transform:rotate(-8deg);z-index:2;opacity:.9}
+.p3{left:50%;top:70px;margin-left:50px;transform:rotate(8deg);z-index:2;opacity:.9}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@media(max-width:560px){.meta .sep{display:none}}
+@media(max-width:960px){.phones{height:530px;margin-top:10px}.phone{width:240px}.p1{margin-left:-120px}.p2{margin-left:-270px}.p3{margin-left:30px}}
+@media(max-width:560px){.p2,.p3{display:none}}
+
+/* Cinta */
+.marquee{border-block:1px solid var(--line);background:var(--bg2);overflow:hidden;padding:18px 0;margin-top:40px}
+.track{display:flex;gap:44px;width:max-content;animation:slide 38s linear infinite}
+.track span{display:flex;align-items:center;gap:12px;font-family:var(--h);font-weight:700;font-size:22px;color:var(--muted);white-space:nowrap}
+.track span i{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* Funciones (bento) */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:56px}
+.tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px;min-height:240px;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s}
+.tile:hover{transform:translateY(-4px);border-color:rgba(255,246,240,.16)}
+.tile h3{font-size:26px;margin:16px 0 10px}
+.tile p{color:var(--muted);font-size:15.5px;max-width:420px}
+.ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px}
+.s3{grid-column:span 3}.s2{grid-column:span 2}.s4{grid-column:span 4}
+@media(max-width:960px){.bento{grid-template-columns:1fr 1fr}.s3,.s2,.s4{grid-column:span 2}}
+@media(max-width:620px){.bento{grid-template-columns:1fr}.s3,.s2,.s4{grid-column:span 1}}
+.tile .shot{position:absolute;right:-24px;bottom:-140px;width:230px;border-radius:26px;transform:rotate(-6deg);box-shadow:0 20px 50px -20px #000;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.tile:hover .shot{transform:rotate(-3deg) translateY(-10px)}
+.tile.has-shot{padding-right:240px;min-height:330px}
+@media(max-width:620px){.tile.has-shot{padding-right:30px;padding-bottom:260px}.tile .shot{right:50%;margin-right:-115px;bottom:-200px}}
+.lyric{font-family:var(--h);font-weight:800;font-size:28px;line-height:1.15;margin-top:18px}
+.lyric .on{color:var(--cream);text-shadow:0 0 22px rgba(255,246,240,.55)}
+.lyric .off{color:rgba(255,246,240,.25)}
+.lyric .tr{display:block;font-family:Inter;font-weight:600;font-size:15px;color:var(--peach);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--card2);color:var(--cream)}
+
+/* Pachanga */
+.party{position:relative;overflow:hidden;border-radius:40px;background:radial-gradient(120% 140% at 0% 0%,#4b1d3a 0%,#26152f 45%,#1a1222 100%);border:1px solid var(--line);padding:70px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+@media(max-width:960px){.party{grid-template-columns:1fr;padding:44px 26px}}
+.party ul{list-style:none;margin-top:26px;display:grid;gap:14px}
+.party li{display:flex;gap:14px;align-items:flex-start;color:var(--muted)}
+.party li b{color:var(--cream)}
+.party li .n{flex:none;width:34px;height:34px;border-radius:12px;background:rgba(255,92,138,.16);color:var(--pink2);display:grid;place-items:center;font-weight:700}
+.party .duo{position:relative;height:520px}
+.party .duo .phone{width:250px}
+.party .duo .d1{left:6%;top:0;transform:rotate(-5deg)}
+.party .duo .d2{right:6%;top:60px;transform:rotate(5deg)}
+@media(max-width:560px){.party .duo{height:470px}.party .duo .d1{left:50%;margin-left:-125px}.party .duo .d2{display:none}}
+.emoji{position:absolute;font-size:34px;animation:rise 5s ease-in infinite;opacity:0}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-320px) scale(1.15);opacity:0}}
+
+/* Tour */
+.tour{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:50px 24px 30px;margin:0 -24px;scrollbar-width:none}
+.tour::-webkit-scrollbar{display:none}
+.tour figure{flex:none;width:250px;scroll-snap-align:center}
+.tour figure img{border-radius:30px;border:1px solid var(--line);box-shadow:0 24px 50px -24px #000;transition:transform .3s}
+.tour figure:hover img{transform:translateY(-6px)}
+.tour figcaption{margin-top:14px;font-weight:600}
+.tour figcaption span{display:block;color:var(--muted);font-weight:400;font-size:14px}
+.tour-nav{display:flex;gap:10px;justify-content:flex-end}
+.tour-nav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--cream);font-size:20px;cursor:pointer}
+.tour-nav button:hover{background:var(--card2)}
+
+/* Tumbi */
+.meet{display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:center;background:linear-gradient(135deg,#FFF6F0,#FFE3EC);color:#2B1B3D;border-radius:40px;padding:60px}
+.meet h2{color:#2B1B3D}
+.meet .lead{color:#6b4f78}
+.meet .big{width:230px;animation:bob 3.6s ease-in-out infinite;filter:drop-shadow(0 24px 30px rgba(255,92,138,.35))}
+.bubble{display:inline-block;margin-top:22px;background:#fff;border-radius:20px 20px 20px 6px;padding:12px 18px;font-weight:600;box-shadow:0 10px 30px -14px rgba(43,27,61,.4)}
+@media(max-width:760px){.tumbi{grid-template-columns:1fr;text-align:center;padding:44px 26px}.meet .big{margin:0 auto;width:170px}}
+
+/* Novedades */
+.news{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
+@media(max-width:900px){.news{grid-template-columns:1fr}}
+.rel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.rel .v{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rel .v b{font-family:var(--h);font-size:28px}
+.rel .v small{color:var(--muted)}
+.rel ul{margin:14px 0 0 18px;color:var(--muted);font-size:15px;display:grid;gap:6px}
+.rel ul li b{color:var(--cream);font-weight:600}
+.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(91,227,176,.14);color:var(--mint)}
+
+/* Descargar */
+.dl{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:40px;padding:70px 30px;position:relative;overflow:hidden}
+.dl .glow{opacity:.18}
+.dl h2{margin-top:14px}
+.dl .lead{margin:0 auto}
+.dl .cta{justify-content:center}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:900px;margin:44px auto 0;text-align:left}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.step{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:20px}
+.step b{display:block;margin-bottom:4px}
+.step span{color:var(--muted);font-size:14.5px}
+.step .k{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--pink);color:#fff;font-weight:700;margin-bottom:10px}
+
+/* FAQ */
+.faq{max-width:820px;margin:40px auto 0}
+details{border-bottom:1px solid var(--line);padding:22px 4px}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;font-family:var(--h);font-weight:700;font-size:21px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-family:Inter;font-weight:500;font-size:22px;transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg);background:var(--pink)}
+details p{color:var(--muted);margin-top:12px;max-width:700px}
+details p a{color:var(--pink2);text-decoration:underline}
+
+footer{border-top:1px solid var(--line);margin-top:40px;padding:50px 0 60px;color:var(--muted);font-size:14.5px}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px}
+@media(max-width:760px){.foot{grid-template-columns:1fr}}
+.foot h4{color:var(--cream);font-family:var(--h);font-size:17px;margin-bottom:12px}
+.foot a{display:block;margin:6px 0}
+.foot a.brand{display:flex}
+.foot a:hover{color:var(--cream)}
+.small{margin-top:30px;font-size:13px;opacity:.75}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="navin">
+  <a class="brand" href="#"><img src="assets/tumbi.svg" alt="">Tumbao</a>
+  <a class="l" href="#funciones">Funciones</a>
+  <a class="l" href="#pachanga">Pachanga</a>
+  <a class="l" href="#tour">Recorrido</a>
+  <a class="l" href="#faq">Preguntas</a>
+  <a class="l" href="https://github.com/Linarez12/Tumbao" target="_blank" rel="noopener">GitHub</a>
+  <a class="btn btn-main" href="#descargar">Descargar</a>
+</div></nav>
+
+<header class="hero">
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">🎧 Gratis · Código abierto · Android</span>
+      <h1>Tu música,<br><span style="white-space:nowrap">con <span class="grad">tumbao</span> <img class="tumbi-ico" src="assets/tumbi.svg" alt="Tumbi"></span></h1>
+      <p class="lead">Todo YouTube Music en una app bonita y sin publicidad en la app: letras que se cantan solas, videoclips, tus playlists de Spotify y la <b>Pachanga</b> para que tus amigos pongan canciones desde su teléfono.</p>
+      <div class="cta">
+        <a class="btn btn-main" id="heroDl" href="https://github.com/Linarez12/Tumbao/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg>
+          Descargar APK
+        </a>
+        <a class="btn btn-ghost" href="pachanga/">🎉 Entrar a una Pachanga</a>
+      </div>
+      <div class="meta"><span>Versión <b id="ver">—</b></span><span class="sep">·</span><span id="date">Android 7 o más</span><span class="sep">·</span><span><b>GPL-3.0</b></span></div>
+    </div>
+    <div class="phones">
+      <div class="phone p2"><img src="assets/screens/letra.jpg" alt="Letra sincronizada" loading="lazy"></div>
+      <div class="phone p1"><img src="assets/screens/home.jpg" alt="Inicio de Tumbao"></div>
+      <div class="phone p3"><img src="assets/screens/video.jpg" alt="Modo video" loading="lazy"></div>
+    </div>
+  </div>
+  <div class="marquee"><div class="track" id="track">
+    <span><i></i>Letras sincronizadas</span><span><i></i>Traducción y pronunciación</span><span><i></i>Videoclips oficiales</span>
+    <span><i></i>Pachanga</span><span><i></i>Importa de Spotify</span><span><i></i>Descargas</span><span><i></i>Ecualizador</span>
+    <span><i></i>Tu Recap</span><span><i></i>Android Auto</span><span><i></i>Widget</span><span><i></i>Perfiles</span><span><i></i>Temporizador</span>
+  </div></div>
+</header>
+
+<section class="sec" id="funciones">
+  <div class="wrap">
+    <span class="eyebrow reveal">✨ Funciones</span>
+    <h2 class="reveal">Hecha para escuchar<br><span class="grad">de verdad.</span></h2>
+    <p class="lead reveal">Todo lo que te gusta de las apps grandes, más cosas que ninguna tiene. Sin cuentas obligatorias y sin publicidad dentro de la app.</p>
+
+    <div class="bento">
+      <div class="tile s4 has-shot reveal">
+        <div class="ico" style="background:rgba(255,92,138,.15)">🎤</div>
+        <h3>Letras que se cantan solas</h3>
+        <p>Sincronizadas línea por línea con efecto karaoke, traducción al español con un toque y pronunciación para el K-pop o el J-pop.</p>
+        <div class="lyric"><span class="off">El viento soba tu cabello</span><br><span class="on">Me matan esos ojos bellos</span><span class="tr">Those beautiful eyes kill me</span></div>
+        <img class="shot" src="assets/screens/letra.jpg" alt="" loading="lazy">
+      </div>
+      <div class="tile s2 reveal">
+        <div class="ico" style="background:rgba(169,139,255,.16)">🎬</div>
+        <h3>Canción o video</h3>
+        <p>Un toque y ves el videoclip oficial, sincronizado con la canción. Al minimizar sigue en pequeño.</p>
+      </div>
+      <div class="tile s2 reveal">
+        <div class="ico" style="background:rgba(91,227,176,.14)">📥</div>
+        <h3>Trae tus playlists</h3>
+        <p>Pega el enlace de Spotify, Apple Music, Deezer o YouTube Music, o un CSV, y listo.</p>
+        <div class="chips"><span class="chip">Spotify</span><span class="chip">Apple Music</span><span class="chip">Deezer</span><span class="chip">CSV</span></div>
+      </div>
+      <div class="tile s4 has-shot reveal">
+        <div class="ico" style="background:rgba(255,197,61,.15)">🌈</div>
+        <h3>A tu manera</h3>
+        <p>Modo claro, oscuro o negro puro. Colores de tu fondo de pantalla o de la portada que suena, fondo de video, perfiles con foto y la redondez de las carátulas a tu gusto.</p>
+        <div class="chips"><span class="chip">Material You</span><span class="chip">Color de la canción</span><span class="chip">Perfiles</span><span class="chip">Fondo de video</span></div>
+        <img class="shot" src="assets/screens/ajustes.jpg" alt="" loading="lazy">
+      </div>
+      <div class="tile s2 reveal">
+        <div class="ico" style="background:rgba(255,179,138,.16)">🎛️</div>
+        <h3>Suena mejor</h3>
+        <p>Ecualizador con presets, graves, nivelar volumen, velocidad y tono (Nightcore, Slowed) y saltar silencios.</p>
+      </div>
+      <div class="tile s2 reveal">
+        <div class="ico" style="background:rgba(255,92,138,.15)">📊</div>
+        <h3>Tu Recap</h3>
+        <p>Tus artistas, canciones, hora favorita y tipo de oyente. Cuando quieras, no sólo en diciembre.</p>
+      </div>
+      <div class="tile s2 reveal">
+        <div class="ico" style="background:rgba(169,139,255,.16)">🚗</div>
+        <h3>Contigo a todos lados</h3>
+        <p>Descargas sin internet, widget, Android Auto, temporizador para dormir y "Ok Google, pon… en Tumbao".</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="pachanga" style="padding-top:20px">
+  <div class="wrap">
+    <div class="party">
+      <div>
+        <span class="eyebrow">🎉 La Pachanga</span>
+        <h2>Que todos pongan<br><span class="grad">la música.</span></h2>
+        <p class="lead">Como la Jam de Spotify, pero gratis: tus amigos escanean un QR y agregan canciones a la cola, reaccionan y hasta escuchan en su propio teléfono.</p>
+        <ul>
+          <li><span class="n">1</span><span><b>Sin instalar nada.</b> Entran desde Tumbao o desde el navegador.</span></li>
+          <li><span class="n">2</span><span><b>Mismo Wi-Fi o por internet.</b> En otra casa o con datos, sólo pasas un código de 6 letras.</span></li>
+          <li><span class="n">3</span><span><b>Recomendaciones del grupo.</b> Canciones que les gustan a varios de ustedes.</span></li>
+          <li><span class="n">4</span><span><b>Suena donde quieras:</b> en tu teléfono, en la bocina Bluetooth o en los dos.</span></li>
+        </ul>
+      </div>
+      <div class="duo" id="duo">
+        <div class="phone d1"><img src="assets/screens/pachanga-qr.jpg" alt="Pachanga con QR" loading="lazy"></div>
+        <div class="phone d2"><img src="assets/screens/pachanga.jpg" alt="Armá la Pachanga" loading="lazy"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="tour" style="padding-bottom:40px">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div><span class="eyebrow reveal">📱 Recorrido</span><h2 class="reveal">Date una vuelta.</h2></div>
+      <div class="tour-nav"><button aria-label="Anterior" onclick="tour(-1)">←</button><button aria-label="Siguiente" onclick="tour(1)">→</button></div>
+    </div>
+    <div class="tour" id="tourRail">
+      <figure><img src="assets/screens/home.jpg" alt="" loading="lazy"><figcaption>Inicio<span>Recomendaciones según lo que escuchas</span></figcaption></figure>
+      <figure><img src="assets/screens/cancion.jpg" alt="" loading="lazy"><figcaption>Reproductor<span>Portada de borde a borde y herramientas</span></figcaption></figure>
+      <figure><img src="assets/screens/video.jpg" alt="" loading="lazy"><figcaption>Modo video<span>El videoclip oficial, sincronizado</span></figcaption></figure>
+      <figure><img src="assets/screens/letra.jpg" alt="" loading="lazy"><figcaption>Letras<span>Karaoke, brillo y traducción</span></figcaption></figure>
+      <figure><img src="assets/screens/biblioteca.jpg" alt="" loading="lazy"><figcaption>Biblioteca<span>Me gusta, descargas, historial y artistas</span></figcaption></figure>
+      <figure><img src="assets/screens/playlists.jpg" alt="" loading="lazy"><figcaption>Playlists<span>Con portadas en mosaico</span></figcaption></figure>
+      <figure><img src="assets/screens/buscar.jpg" alt="" loading="lazy"><figcaption>Buscar<span>Ánimos, filtros y búsquedas recientes</span></figcaption></figure>
+      <figure><img src="assets/screens/perfil.jpg" alt="" loading="lazy"><figcaption>Perfil<span>Tus números y tu Recap</span></figcaption></figure>
+      <figure><img src="assets/screens/importar.jpg" alt="" loading="lazy"><figcaption>Importar<span>De Spotify, Apple Music, Deezer…</span></figcaption></figure>
+      <figure><img src="assets/screens/pachanga-qr.jpg" alt="" loading="lazy"><figcaption>Pachanga<span>QR, código y por internet</span></figcaption></figure>
+      <figure><img src="assets/screens/unirme.jpg" alt="" loading="lazy"><figcaption>Unirse<span>Escaneando o con código</span></figcaption></figure>
+      <figure><img src="assets/screens/actualizaciones.jpg" alt="" loading="lazy"><figcaption>Siempre al día<span>Te avisa cuando hay versión nueva</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:60px">
+  <div class="wrap">
+    <div class="meet reveal">
+      <img class="big" src="assets/tumbi.svg" alt="Tumbi">
+      <div>
+        <span class="eyebrow" style="color:#c2416a;background:rgba(255,92,138,.12);border-color:rgba(255,92,138,.25)">💗 Conoce a Tumbi</span>
+        <h2>Un mochi con<br>orejas de corchea.</h2>
+        <p class="lead">Tumbi pasea por la app, baila cuando suena música y te recomienda canciones cuando lo tocas. Si te distrae, lo mandas a dormir con un toque largo… o lo apagas en Ajustes.</p>
+        <span class="bubble">¡Hola! Soy Tumbi 🎵 ¿Te pongo algo?</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="novedades" style="padding-top:40px">
+  <div class="wrap">
+    <span class="eyebrow reveal">🆕 Novedades</span>
+    <h2 class="reveal">Siempre mejorando.</h2>
+    <p class="lead reveal">La app te avisa sola cuando sale una versión nueva y se instala encima, sin perder nada.</p>
+    <div class="news" id="news">
+      <div class="rel"><div class="v"><b>…</b></div><ul><li>Cargando novedades desde GitHub…</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="descargar" style="padding-top:40px">
+  <div class="wrap">
+    <div class="dl reveal">
+      <div class="glow g1"></div><div class="glow g2"></div>
+      <img src="assets/tumbi.svg" alt="" style="width:86px;margin:0 auto">
+      <h2>Ponle <span class="grad">tumbao</span> a tu música.</h2>
+      <p class="lead">Gratis, sin cuentas obligatorias y de código abierto. Para Android 7 o más reciente.</p>
+      <div class="cta">
+        <a class="btn btn-main" id="dlArm64" href="https://github.com/Linarez12/Tumbao/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg>
+          <span id="dlLabel">Descargar APK</span>
+        </a>
+        <a class="btn btn-ghost" id="dlArmv7" href="https://github.com/Linarez12/Tumbao/releases/latest">Teléfonos viejitos (armv7)</a>
+        <a class="btn btn-ghost" href="https://github.com/Linarez12/Tumbao" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.29-1.69-1.29-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.77 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          Código fuente
+        </a>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="k">1</span><b>Descarga el APK</b><span>El normal sirve para casi todos los teléfonos.</span></div>
+        <div class="step"><span class="k">2</span><b>Ábrelo e instala</b><span>Si Android pregunta, permite instalar apps desde tu navegador.</span></div>
+        <div class="step"><span class="k">3</span><b>¡A escuchar!</b><span>Las próximas versiones te las avisa la misma app.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq" style="padding-top:20px">
+  <div class="wrap">
+    <div style="text-align:center"><span class="eyebrow reveal">💬 Preguntas</span><h2 class="reveal">Lo que siempre preguntan.</h2></div>
+    <div class="faq">
+      <details><summary>¿Es gratis?</summary><p>Sí, completamente. No tiene suscripciones, compras dentro de la app ni publicidad propia.</p></details>
+      <details><summary>¿Necesito una cuenta?</summary><p>No. Puedes iniciar sesión con tu cuenta de YouTube si quieres (ayuda cuando YouTube se pone estricto), pero es opcional. Tus playlists, Me gusta y perfiles se guardan en tu teléfono.</p></details>
+      <details><summary>¿Por qué no está en la Play Store?</summary><p>Tumbao reproduce música de YouTube, y ese tipo de apps no se permite en la Play Store. Por eso se instala con el APK de las <a href="https://github.com/Linarez12/Tumbao/releases">Releases de GitHub</a>, igual que NewPipe o Metrolist.</p></details>
+      <details><summary>¿Es seguro instalar el APK?</summary><p>El código completo es público en GitHub y cada APK lo compila GitHub automáticamente desde ese código. Bájalo siempre de esta página o de las Releases oficiales.</p></details>
+      <details><summary>¿Cómo funciona la Pachanga por internet?</summary><p>El anfitrión activa «Por internet» y comparte un código de 6 letras. Los demás entran desde Tumbao o desde el navegador en <a href="pachanga/">esta página</a>. Los teléfonos se conectan directo entre ellos (WebRTC); no pasa por ningún servidor nuestro.</p></details>
+      <details><summary>¿Funciona en iPhone?</summary><p>La app es sólo para Android. Pero desde un iPhone sí puedes entrar a una Pachanga desde el navegador, poner canciones y reaccionar.</p></details>
+      <details><summary>¿Se actualiza sola?</summary><p>La app revisa si hay versión nueva al abrirse y te muestra las novedades con un botón para descargar e instalar. Se instala encima sin borrar nada.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#" style="margin-bottom:12px"><img src="assets/tumbi.svg" alt="" style="width:34px">Tumbao</a>
+        <p>Hecho con cariño en Guatemala por Osbin. Software libre bajo licencia GPL-3.0.</p>
+      </div>
+      <div><h4>App</h4><a href="#descargar">Descargar</a><a href="https://github.com/Linarez12/Tumbao/releases">Todas las versiones</a><a href="pachanga/">Entrar a una Pachanga</a><a href="https://github.com/Linarez12/Tumbao/blob/main/CHANGELOG.md">Novedades</a></div>
+      <div><h4>Gracias a</h4><a href="https://github.com/realidkroo/Mochy-Music">Mochy Music</a><a href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</a><a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a><a href="https://lrclib.net">LRCLib</a></div>
+    </div>
+    <p class="small">Tumbao no está afiliado a YouTube, Google, Spotify ni Apple. Todas las marcas pertenecen a sus dueños.</p>
+  </div>
+</footer>
+
+<script>
+// Cinta infinita: se duplica el contenido
+const tr = document.getElementById('track'); tr.innerHTML += tr.innerHTML;
+// Aparecer al hacer scroll
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal, .tile').forEach(el => { el.classList.add('reveal'); io.observe(el); });
+// Recorrido
+function tour(d) { const r = document.getElementById('tourRail'); r.scrollBy({ left: d * 272 * 2, behavior: 'smooth' }); }
+// Emojis de la Pachanga
+const duo = document.getElementById('duo'), EM = ['🔥','❤️','💃','🙌','😂','🎉'];
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
+  const s = document.createElement('span'); s.className = 'emoji'; s.textContent = EM[Math.random() * EM.length | 0];
+  s.style.left = (15 + Math.random() * 70) + '%'; s.style.bottom = '10%'; duo.appendChild(s); setTimeout(() => s.remove(), 5000);
+}, 900);
+
+// Última versión y novedades desde GitHub
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<b>$1</b>');
+fetch('https://api.github.com/repos/Linarez12/Tumbao/releases?per_page=3').then(r => r.json()).then(list => {
+  if (!Array.isArray(list) || !list.length) return;
+  const last = list[0], v = last.tag_name.replace(/^v/, '');
+  const a64 = last.assets.find(a => /arm64/.test(a.name)), a7 = last.assets.find(a => /armv7/.test(a.name));
+  document.getElementById('ver').textContent = v;
+  document.getElementById('date').textContent = 'Publicada el ' + new Date(last.published_at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (a64) {
+    document.getElementById('heroDl').href = a64.browser_download_url;
+    document.getElementById('dlArm64').href = a64.browser_download_url;
+    document.getElementById('dlLabel').textContent = `Descargar ${v} · ${Math.round(a64.size / 1048576)} MB`;
+  }
+  if (a7) document.getElementById('dlArmv7').href = a7.browser_download_url;
+  const dates = Object.fromEntries(list.map(r => [r.tag_name.replace(/^v/, ''), r]));
+  fetch('https://raw.githubusercontent.com/Linarez12/Tumbao/main/CHANGELOG.md').then(r => r.text()).then(txt => {
+    const secs = txt.split(/^## /m).slice(1, 4);
+    document.getElementById('news').innerHTML = secs.map((sec, i) => {
+      const [head, ...lines] = sec.split('\n'); const ver = head.trim(); const r = dates[ver];
+      const items = lines.filter(l => /^- /.test(l)).slice(0, 4).map(l => '<li>' + md(l.slice(2)) + '</li>').join('') || '<li>Mejoras y arreglos.</li>';
+      const side = i === 0 ? '<span class="tag">La más nueva</span>' : (r ? `<small>${new Date(r.published_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</small>` : '');
+      return `<a class="rel" href="${esc(r ? r.html_url : 'https://github.com/Linarez12/Tumbao/releases')}" target="_blank" rel="noopener"><div class="v"><b>${esc(ver)}</b>${side}</div><ul>${items}</ul></a>`;
+    }).join('');
+  });
+}).catch(() => {
+  document.getElementById('news').innerHTML = '<a class="rel" href="https://github.com/Linarez12/Tumbao/releases"><div class="v"><b>Ver versiones</b></div><ul><li>Todas las novedades están en GitHub.</li></ul></a>';
+});
+</script>
+</body>
+</html>

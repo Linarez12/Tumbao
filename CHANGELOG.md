@@ -25,3 +25,95 @@
 ## 0.8.0
 
 - Pachanga: escuchar en el teléfono de cada invitado y Pachanga por internet con código.
+
+## 0.7.5
+
+- **¿Dónde suena?** (en la Pachanga y en el reproductor, como Spotify): Automático, Sólo este teléfono, una bocina o
+  audífonos conectados (se detectan solos al conectarlos), o **bocina + teléfono a la vez**, con un ajuste para quitar el eco
+  del retraso del Bluetooth. Si la bocina se desconecta, sigue sonando en el teléfono.
+
+## 0.7.4
+
+- **Video como Mochy**: el audio siempre es la canción original; el videoclip oficial se muestra encima y se acomoda
+  a la canción con un mapa canción→video (subtítulos del video contra la letra, o comparando las huellas de audio de
+  los primeros 90 s). Ya no se cambia la versión de la canción al activar el video.
+- Sólo se usan **videoclips oficiales** del mismo artista y título; si no hay, se queda la portada (nada de teasers de 30 s).
+
+## 0.7.0
+
+- **Pachanga estilo Jam de Spotify**:
+  - Los invitados pueden pausar, seguir, saltar y regresar (el anfitrión decide).
+  - Reordenar y quitar canciones de la cola (lo tuyo siempre lo puedes quitar).
+  - Control del volumen compartido (apagado por defecto).
+  - **Recomendaciones del grupo**: mezcla lo que le gusta a cada quien y dice "Les gusta a Ana y Luis".
+  - **Invitación automática en el mismo Wi-Fi** (mDNS): la app avisa "Osbin armó una Pachanga · Unirme" sin escanear.
+  - Hasta 32 personas. Todo funciona igual desde el navegador.
+- **Modo video**: botón Canción | Video en el reproductor; el videoclip va sincronizado con el audio y hay pantalla completa de lado. Si la canción es "sólo audio", busca su videoclip y cambia a esa versión (como YouTube Music).
+- **Letras**:
+  - Botón "Traducir al español" directo en la letra, con idioma a elegir (9 idiomas).
+  - **Pronunciación** para coreano, japonés, ruso…
+  - **Karaoke** palabra por palabra (tiempos reales si la letra los trae).
+- **Fundido entre canciones** (0–12 s).
+- **Widget** de pantalla de inicio con portada y controles.
+- **Android Auto**: Para ti, Me gusta, Descargas, Recientes, Lo más escuchado, Playlists y búsqueda por voz.
+- **No recomendar esta canción** (deja de salir en radio, autoplay y Para ti).
+
+## 0.6.0
+
+Ideas tomadas de Metrolist, SimpMusic, Kreate/RiMusic, OuterTune, Spotify y Apple Music (código propio, nada copiado):
+
+- **Artistas y álbumes**: página de artista (foto, seguir, radio, canciones populares, videos, playlists, similares) y página de álbum/playlist de YouTube Music con "Guardar en tu biblioteca".
+- **Búsqueda con filtros**: Todo · Canciones · Videos · Álbumes · Artistas · Playlists, con "Mejor resultado".
+- **"Ir al artista" y "Compartir"** en el menú de cada canción; tocar el artista en el reproductor abre su página.
+- **Artistas que sigues** en la Biblioteca.
+- **Caché de audio** (256 MB a 4 GB): lo ya escuchado suena sin gastar datos. Vaciar caché en Ajustes.
+- **La cola se guarda**: al abrir la app sigue donde te quedaste.
+- **Temporizador para dormir** (con desvanecido o al terminar la canción).
+- **Velocidad y tono** (Nightcore / Slowed), **saltar silencios**.
+- **Ecualizador** con presets (Reggaetón, Bajos, Voces…), refuerzo de graves y **nivelar volumen**.
+- **SponsorBlock**: salta intros habladas y finales sin música de los videos.
+- **Aleatorio inteligente**: no repite artista seguido.
+- **Letras**: respaldo con la letra de YouTube Music, **traducción al español** opcional y **compartir letra como imagen** (estilo Spotify).
+- **Tu Recap** (como Wrapped/Replay pero cuando quieras): minutos, top artistas y canciones, hora favorita, racha y tipo de oyente; se comparte como imagen.
+- **Respaldo y restauración** de Me gusta, playlists, historial, artistas y Recap en un archivo JSON.
+
+## 0.5.0
+- **Descargar playlist** (como Spotify): con el botón ⬇ de la playlist se bajan todas sus canciones, y también las que agregues después. Si lo apagas, Tumbao pregunta si quitar las descargas. Bajan de dos en dos.
+- **Tumbi**, la mascota: un mochi con dos corcheas como orejas, que también es el nuevo logo e ícono.
+  - Pasea sobre la barra de abajo y baila cuando suena música.
+  - A veces recomienda una canción: tócala y suena.
+  - Si lo mantienes presionado se duerme.
+  - Se apaga en Ajustes → Tumbi (`ui/Mascot.kt`).
+- **Recomendaciones** (`data/Recommender.kt`):
+  - **Para ti:** mezcla de la radio de tus canciones más escuchadas y recientes, sin repetir lo que acabas de oír.
+  - **Porque escuchas X:** según tus 2 artistas más escuchados.
+  - **Tendencias en Guatemala**, **Lo más popular** y **Artistas del momento:** salen de YouTube Music Charts (GT).
+- **Pachanga** (como el Jam de Spotify, `pachanga/`):
+  - El teléfono del anfitrión levanta un servidor web en la red Wi-Fi (NanoHTTPD) y muestra un QR con un código de 4 números.
+  - Los invitados entran desde el **navegador**, sin instalar nada (`assets/pachanga/index.html`), o desde **Tumbao** escaneando el QR. Ponen su nombre y foto, o la de su perfil.
+  - Pueden buscar y agregar canciones (máximo 5 pendientes por persona, en orden de llegada) y reaccionar con emojis.
+  - Se ve quién está en la Pachanga y quién puso cada canción.
+  - El anfitrión puede dejar que los invitados salten canciones o sacar a alguien.
+  - Todos deben estar en la misma Wi-Fi, o en la zona Wi-Fi (hotspot) del anfitrión.
+
+## 0.4.0
+- **Perfiles** ("¿Quién escucha?"): cada perfil tiene foto (de la galería), nombre, sus propios Me gusta, playlists, historial y estadísticas (reproducciones, horas, artistas y canciones top). El perfil principal conserva lo de versiones anteriores. Las descargas son del teléfono y las comparten todos.
+- **Playlists propias**:
+  - crear, renombrar, eliminar y ordenar (subir/bajar);
+  - quitar canciones, o agregarlas desde cualquier canción («⋯ → Agregar a una playlist») o con el buscador dentro de la playlist;
+  - portada propia elegida de la galería, o mosaico automático de 4 carátulas;
+  - «Descargar todas».
+- **Importar playlists** (`data/Importer.kt`):
+  - desde enlaces públicos de Spotify (página embed, hasta 100 canciones), Apple Music (página pública), Deezer (API pública) y YouTube / YouTube Music (NewPipe);
+  - desde CSV (por ejemplo de exportify.net);
+  - cada canción se busca en YouTube Music y se elige la mejor coincidencia por título, artista y duración; las que no coinciden se muestran aparte;
+  - también funciona con «Compartir → Tumbao» desde la app de Spotify, Apple Music o Deezer.
+- **Apariencia**:
+  - tema Sistema/Claro/Oscuro, negro puro (AMOLED) y Material You (color del fondo de pantalla, Android 12+);
+  - 9 colores de acento;
+  - fondo del reproductor (color de la portada, difuminado o liso);
+  - redondez de carátulas y tamaño de la letra;
+  - pestaña inicial y secciones visibles del Inicio.
+- **Arreglo:** en modo oscuro algunos textos salían negros. Ahora todo el texto hereda el color del tema (`LocalContentColor`).
+
+Nota de licencia: Mochy Music es GPL-3. Tumbao no copia su código; las funciones están escritas desde cero con las mismas fuentes de datos públicas.
