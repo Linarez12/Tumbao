@@ -106,6 +106,9 @@ private fun Root(player: PlayerConnection, shared: MutableStateFlow<String?>) {
     val hasSong = state.current != null
 
     val appCtx = androidx.compose.ui.platform.LocalContext.current
+    // ¿Hay versión nueva en GitHub? (cada 6 h como mucho)
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(2500); com.osbin.tumbao.data.Updater.check(appCtx, com.osbin.tumbao.TumbaoApp.repo.http) }
+    UpdateDialog()
     val nowArt = player.state.collectAsStateWithLifecycle().value.current?.artwork
     LaunchedEffect(nowArt) { runCatching { SongColor.update(appCtx, nowArt) } }
     DisposableEffect(Unit) {

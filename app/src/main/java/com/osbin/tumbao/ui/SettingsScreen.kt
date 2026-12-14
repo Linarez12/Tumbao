@@ -330,8 +330,22 @@ fun SettingsScreen() {
             SettingInfo(Icons.Rounded.Restore, "Restaurar respaldo", "Se mezcla con lo que ya tienes, no borra nada") { importBackup.launch(arrayOf("application/json", "*/*")) }
             SettingInfo(Icons.Rounded.History, "Borrar historial", "También reinicia «Lo más escuchado» de este perfil", danger = true) { confirmClear = true }
         } }
+        item { SettingsGroup("Actualizaciones") {
+            val up by com.osbin.tumbao.data.Updater.state.collectAsStateWithLifecycle()
+            var auto by remember { mutableStateOf(com.osbin.tumbao.data.Updater.autoCheck(ctx)) }
+            SettingInfo(Icons.Rounded.SystemUpdate, "Buscar actualizaciones", when (val u = up) {
+                is com.osbin.tumbao.data.Updater.State.Checking -> "Revisando…"
+                is com.osbin.tumbao.data.Updater.State.Available -> "¡Hay versión ${u.release.version}! Toca para verla"
+                is com.osbin.tumbao.data.Updater.State.UpToDate -> "Tienes la última (${u.version})"
+                else -> "Tienes la ${com.osbin.tumbao.data.Updater.installedVersion(ctx)}"
+            }) { scope.launch { com.osbin.tumbao.data.Updater.check(ctx, repo.http, manual = true) } }
+            SettingSwitch("Avisarme de versiones nuevas", "Revisa GitHub al abrir la app", auto) { auto = it; com.osbin.tumbao.data.Updater.setAutoCheck(ctx, it) }
+            SettingInfo(Icons.Rounded.OpenInNew, "Ver todas las versiones", "github.com/Linarez12/Tumbao/releases") {
+                com.osbin.tumbao.data.Updater.openInBrowser(ctx, com.osbin.tumbao.data.Updater.RELEASES)
+            }
+        } }
         item { SettingsGroup("Acerca de") {
-            SettingInfo(Icons.Rounded.Info, "Tumbao 0.7", "Hecho por Osbin. Audio con NewPipeExtractor y yt-dlp, datos de YouTube Music, letras de LRCLib y YouTube Music, SponsorBlock. Diseño inspirado en Mochy Music.")
+            SettingInfo(Icons.Rounded.Info, "Tumbao ${com.osbin.tumbao.data.Updater.installedVersion(ctx)}", "Hecho por Osbin. Audio con NewPipeExtractor y yt-dlp, datos de YouTube Music, letras de LRCLib y YouTube Music, SponsorBlock. Diseño inspirado en Mochy Music.")
         } }
     }
 }

@@ -46,6 +46,10 @@ Tumbao es software libre bajo **GPL-3.0** (archivo `LICENSE`). La sincronía de 
 (`app/src/main/java/com/osbin/tumbao/sync/`) está adaptada de
 [Mochy Music](https://github.com/realidkroo/Mochy-Music) (GPL-3.0), con su crédito en cada archivo.
 
+## Novedades 0.9.1
+
+- **Actualizaciones dentro de la app** desde GitHub Releases (ver `CHANGELOG.md`, que es de donde salen las notas).
+
 ## Novedades 0.9
 
 - **Color de la canción**: el acento de toda la app cambia con la portada que suena.
@@ -186,7 +190,8 @@ Proyecto personal y educativo. Bajar contenido de YouTube va contra sus término
 ## Compilar y publicar
 
 - Cada `push` a `main` compila los APK en GitHub Actions (pestaña *Actions* → último run → *Artifacts*).
-- Al subir una **versión nueva** (cambia `versionName` en `app/build.gradle.kts`) se publica sola una *Release*
+- Al subir una **versión nueva** (cambia `versionName` en `app/build.gradle.kts` y agrega su sección `## X.Y.Z` en
+  `CHANGELOG.md`, que sale como notas de la Release y en el aviso dentro de la app) se publica sola una *Release*
   `vX.Y.Z` con los APK. También se puede con una etiqueta `git tag v0.8.0 && git push origin v0.8.0`.
 - **Firma:** para que los APK de GitHub se instalen encima de los que ya tienes, agrega el secreto
   `TUMBAO_KEYSTORE_B64` (Settings → Secrets and variables → Actions) con tu llave en base64
