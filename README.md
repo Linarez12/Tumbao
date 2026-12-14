@@ -46,6 +46,15 @@ Tumbao es software libre bajo **GPL-3.0** (archivo `LICENSE`). La sincronía de 
 (`app/src/main/java/com/osbin/tumbao/sync/`) está adaptada de
 [Mochy Music](https://github.com/realidkroo/Mochy-Music) (GPL-3.0), con su crédito en cada archivo.
 
+## Novedades 0.8.1
+
+- **Motor de audio más rápido y aguantador**: en Automático arranca NewPipe y, si en 4 s no contesta (o falla), entra yt-dlp
+  y gana el primero. Si NewPipe falla 3 veces seguidas, se usa yt-dlp primero durante una hora.
+- **Calidad de audio** como Mochy: Automática (alta con Wi-Fi, ahorro con datos móviles), Alta, Normal (~128 kbps) o Ahorro.
+- **yt-dlp nightly** opcional, para los días en que YouTube cambia algo.
+- **Diagnóstico de reproducción**: qué motor consiguió cada canción, cuánto tardó y el error exacto; se copia para reportarlo.
+- Las URLs se renuevan según su vencimiento real (parámetro `expire`).
+
 ## Novedades 0.8
 
 - **Escuchar en el teléfono de cada invitado** (como la Jam de Spotify): botón «Escuchar en mi teléfono»; suena la misma canción

@@ -120,6 +120,7 @@ private fun Root(player: PlayerConnection, shared: MutableStateFlow<String?>) {
                     is Route.Artist -> ArtistScreen(route.id, player)
                     is Route.Online -> OnlineCollectionScreen(route.id, player)
                     is Route.Recap -> RecapScreen(player)
+                    is Route.Diagnostics -> DiagnosticsScreen()
                     is Route.Import -> ImportScreen(route.text, player)
                     is Route.Pachanga -> PachangaHostScreen(player)
                     is Route.PachangaGuest -> PachangaGuestScreen(route.url, player)

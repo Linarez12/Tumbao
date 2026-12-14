@@ -18,6 +18,7 @@ sealed interface Route {
     data class Artist(val id: String) : Route
     data class Online(val id: String) : Route
     data object Recap : Route
+    data object Diagnostics : Route
     data class Import(val text: String? = null) : Route
     data object Pachanga : Route
     data class PachangaGuest(val url: String? = null) : Route

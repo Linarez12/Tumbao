@@ -44,6 +44,11 @@ class YtDlp(private val ctx: Context) {
         }
     }
 
+    /** Canal nightly: arreglos de YouTube el mismo día (a veces menos probado). */
+    var nightly: Boolean
+        get() = prefs.getBoolean("nightly", false)
+        set(v) { prefs.edit().putBoolean("nightly", v).putLong("ultimaActualizacion", 0).apply() }
+
     fun version(): String = runCatching { YoutubeDL.getInstance().version(ctx) ?: "?" }.getOrDefault("?")
 
     suspend fun actualizar(): String { iniciar(); return candado.withLock { actualizarInterno() } }
@@ -51,7 +56,8 @@ class YtDlp(private val ctx: Context) {
     private fun actualizarInterno(): String {
         _estado.value = EstadoMotor.Actualizando("Actualizando yt-dlp…")
         return try {
-            val r = YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel._STABLE)
+            val nightly = prefs.getBoolean("nightly", false)
+            val r = YoutubeDL.getInstance().updateYoutubeDL(ctx, if (nightly) YoutubeDL.UpdateChannel._NIGHTLY else YoutubeDL.UpdateChannel._STABLE)
             prefs.edit().putLong("ultimaActualizacion", System.currentTimeMillis()).apply()
             val v = version()
             _estado.value = EstadoMotor.Listo(v)
@@ -76,14 +82,19 @@ class YtDlp(private val ctx: Context) {
     }
 
     /** URL directa del mejor audio + cabeceras que pide YouTube para esa URL. */
-    suspend fun audio(videoId: String, dataSaver: Boolean): ResolvedAudio {
+    suspend fun audio(videoId: String, dataSaver: Boolean, quality: EffectiveQuality? = null): ResolvedAudio {
+        val q = quality ?: if (dataSaver) EffectiveQuality.Low else EffectiveQuality.High
         iniciar()
         if (!listo) error((estado.value as? EstadoMotor.Falla)?.mensaje ?: "yt-dlp no está listo")
         Sesion.preparar(ctx)
         val salida = File(ctx.cacheDir, "yt_$videoId.json").apply { delete() }
         val r = YoutubeDLRequest("https://www.youtube.com/watch?v=$videoId")
         r.addOption("--simulate")
-        r.addOption("-f", if (dataSaver) "wa[ext=m4a]/wa/ba" else "ba[ext=m4a]/ba/b")
+        r.addOption("-f", when (q) {
+            EffectiveQuality.Low -> "wa[ext=m4a]/wa/ba"
+            EffectiveQuality.Normal -> "ba[abr<=140][ext=m4a]/ba[abr<=140]/ba[ext=m4a]/ba/b"
+            EffectiveQuality.High -> "ba[ext=m4a]/ba/b"
+        })
         r.addCommands(listOf("--print-to-file", "%()j", salida.absolutePath))
         comunes(r)
         try {
@@ -107,7 +118,7 @@ class YtDlp(private val ctx: Context) {
             url = url,
             mime = if (ext == "webm") "audio/webm" else "audio/mp4",
             bitrate = fmt.optDouble("abr", 0.0).toInt(),
-            expiresAt = System.currentTimeMillis() + 4 * 60 * 60 * 1000L,
+            expiresAt = urlExpiry(url, System.currentTimeMillis() + 4 * 60 * 60 * 1000L),
             headers = headers,
         )
     }

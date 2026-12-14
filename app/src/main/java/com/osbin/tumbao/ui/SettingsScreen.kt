@@ -230,6 +230,24 @@ fun SettingsScreen() {
                 is EstadoMotor.Falla -> m.mensaje
             }
             SettingInfo(Icons.Rounded.Update, "Actualizar yt-dlp", aviso ?: estado) { scope.launch(Dispatchers.IO) { aviso = repo.ytdlp.actualizar() } }
+            var nightly by remember { mutableStateOf(repo.ytdlp.nightly) }
+            SettingSwitch("yt-dlp nightly", "Arreglos el mismo día cuando YouTube cambia algo (menos probado)", nightly) { v ->
+                nightly = v; repo.ytdlp.nightly = v
+                scope.launch(Dispatchers.IO) { aviso = repo.ytdlp.actualizar() }
+            }
+            SettingInfo(Icons.Rounded.MonitorHeart, "Diagnóstico de reproducción", "Qué motor contestó, cuánto tardó y los errores") { nav.push(Route.Diagnostics) }
+        } }
+        item { SettingsGroup("Calidad de audio") {
+            val q by s.audioQuality.collectAsStateWithLifecycle()
+            AudioQuality.entries.forEach { e ->
+                Row(Modifier.fillMaxWidth().clickable { s.setAudioQuality(e) }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(e.label, style = MaterialTheme.typography.titleMedium)
+                        Text(e.detail, style = MaterialTheme.typography.bodySmall, color = T.muted)
+                    }
+                    RadioButton(selected = q == e, onClick = { s.setAudioQuality(e) }, colors = RadioButtonDefaults.colors(selectedColor = T.accent, unselectedColor = T.muted))
+                }
+            }
         } }
         item { SettingsGroup("Reproducción") {
             SettingSwitch("Autoplay", "Al terminar la cola, seguir con canciones parecidas", autoplay) { s.setAutoplay(it) }

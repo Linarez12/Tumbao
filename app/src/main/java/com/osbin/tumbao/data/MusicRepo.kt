@@ -1,5 +1,8 @@
 package com.osbin.tumbao.data
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlinx.coroutines.sync.withLock
 
@@ -43,36 +46,101 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
     /** Canciones donde NewPipe ya falló o dio 403: van directo a yt-dlp. */
     private val forzarYtDlp = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
 
-    /** Bloqueante: se llama desde el hilo de carga de ExoPlayer o desde Dispatchers.IO. */
-    fun resolveAudioBlocking(id: String): ResolvedAudio {
-        val now = System.currentTimeMillis()
-        cache[id]?.takeIf { it.expiresAt > now }?.let { return it }
-        val saver = library.dataSaver.value
-        val motor = library.engine.value
-        var errorNewPipe: Throwable? = null
-        if (motor != Engine.YtDlp && id !in forzarYtDlp) {
-            try {
-                return resolver.resolve(id, dataSaver = saver).also { cache[id] = it }
-            } catch (e: Exception) {
-                errorNewPipe = e
-                if (motor == Engine.NewPipe) throw e
+    // Si NewPipe falla varias veces seguidas (YouTube cambió algo), se usa yt-dlp primero un rato
+    @Volatile private var newPipeFails = 0
+    @Volatile var preferYtDlpUntil = 0L
+        private set
+
+    /** La calidad que toca ahora: en "Automática" baja sola con datos móviles. */
+    fun effectiveQuality(): EffectiveQuality {
+        val s = library.settings
+        if (s.dataSaver.value) return EffectiveQuality.Low
+        return when (s.audioQuality.value) {
+            AudioQuality.High -> EffectiveQuality.High
+            AudioQuality.Normal -> EffectiveQuality.Normal
+            AudioQuality.Low -> EffectiveQuality.Low
+            AudioQuality.Auto -> {
+                val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                if (cm.isActiveNetworkMetered) EffectiveQuality.Low else EffectiveQuality.High
             }
-        }
-        return try {
-            kotlinx.coroutines.runBlocking { ytdlp.audio(id, saver) }.also { cache[id] = it; forzarYtDlp += id }
-        } catch (e: Exception) {
-            throw IllegalStateException(
-                e.message + (errorNewPipe?.let { " (NewPipe: ${it.message?.take(80)})" } ?: ""), e
-            )
         }
     }
 
+    private fun np(id: String, q: EffectiveQuality): ResolvedAudio {
+        val t = System.currentTimeMillis()
+        return try {
+            resolver.resolve(id, quality = q).also {
+                newPipeFails = 0
+                PlaybackLog.add(id, "NewPipe", System.currentTimeMillis() - t, true, "${it.bitrate} kbps ${it.mime}")
+            }
+        } catch (e: Exception) {
+            if (++newPipeFails >= 3) { preferYtDlpUntil = System.currentTimeMillis() + 60 * 60_000; newPipeFails = 0 }
+            PlaybackLog.add(id, "NewPipe", System.currentTimeMillis() - t, false, e.message ?: e.javaClass.simpleName)
+            throw e
+        }
+    }
+
+    private suspend fun yd(id: String, q: EffectiveQuality): ResolvedAudio {
+        val t = System.currentTimeMillis()
+        return try {
+            ytdlp.audio(id, q == EffectiveQuality.Low, q).also {
+                PlaybackLog.add(id, "yt-dlp", System.currentTimeMillis() - t, true, "${it.bitrate} kbps ${it.mime}")
+            }
+        } catch (e: Exception) {
+            PlaybackLog.add(id, "yt-dlp", System.currentTimeMillis() - t, false, e.message ?: e.javaClass.simpleName)
+            throw e
+        }
+    }
+
+    /**
+     * Bloqueante: se llama desde el hilo de carga de ExoPlayer o desde Dispatchers.IO.
+     * Modo Automático: arranca NewPipe (rápido); si en 4 s no contesta, arranca también yt-dlp y gana el primero
+     * que traiga audio. Si NewPipe viene fallando, se usa yt-dlp primero durante una hora.
+     */
+    fun resolveAudioBlocking(id: String): ResolvedAudio {
+        val now = System.currentTimeMillis()
+        val q = effectiveQuality()
+        cache["$id|$q"]?.takeIf { it.expiresAt > now }?.let { return it }
+        val motor = library.engine.value
+        val r = when {
+            motor == Engine.NewPipe -> np(id, q)
+            motor == Engine.YtDlp || id in forzarYtDlp -> kotlinx.coroutines.runBlocking { yd(id, q) }
+            now < preferYtDlpUntil -> kotlinx.coroutines.runBlocking {
+                try { yd(id, q) } catch (e: Exception) { runCatching { np(id, q) }.getOrElse { throw e } }
+            }
+            else -> race(id, q)
+        }
+        cache["$id|$q"] = r
+        return r
+    }
+
+    private fun race(id: String, q: EffectiveQuality): ResolvedAudio = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+        val errors = mutableListOf<String>()
+        val result = kotlinx.coroutines.CompletableDeferred<ResolvedAudio>()
+        var pending = 2 // NewPipe y, si hace falta, yt-dlp
+        fun fail(e: Throwable, who: String) = synchronized(errors) {
+            errors += "$who: ${e.message?.take(80)}"
+            if (--pending <= 0 && !result.isCompleted) result.completeExceptionally(IllegalStateException(errors.joinToString(" · ")))
+        }
+        // fuera de runBlocking: si gana yt-dlp no hay que esperar a que NewPipe termine
+        val first = scope.launch(Dispatchers.IO) { runCatching { np(id, q) }.onSuccess { result.complete(it) }.onFailure { fail(it, "NewPipe") } }
+        var second: Job? = null
+        val starter = launch {
+            // si NewPipe falla rápido o tarda más de 4 s, entra yt-dlp
+            withTimeoutOrNull(4000) { while (first.isActive) delay(100) }
+            if (!result.isCompleted) {
+                second = scope.launch(Dispatchers.IO) { runCatching { yd(id, q) }.onSuccess { result.complete(it); forzarYtDlp += id }.onFailure { fail(it, "yt-dlp") } }
+            }
+        }
+        try { result.await() } finally { first.cancel(); starter.cancel(); second?.cancel() }
+    }
+
     /** Tras un 403 o URL vencida: se olvida la URL y la próxima vez se usa yt-dlp. */
-    fun invalidateAudio(id: String) { cache.remove(id); resolver.invalidate(id); forzarYtDlp += id }
+    fun invalidateAudio(id: String) { EffectiveQuality.entries.forEach { cache.remove("$id|$it") }; resolver.invalidate(id); forzarYtDlp += id }
 
     /** Resuelve por adelantado (para que la siguiente canción arranque sin esperar a yt-dlp). */
     fun prefetch(id: String) {
-        if (library.isDownloaded(id) || cache[id]?.let { it.expiresAt > System.currentTimeMillis() } == true) return
+        if (library.isDownloaded(id) || cache["$id|${effectiveQuality()}"]?.let { it.expiresAt > System.currentTimeMillis() } == true) return
         scope.launch { runCatching { resolveAudioBlocking(id) } }
     }
 

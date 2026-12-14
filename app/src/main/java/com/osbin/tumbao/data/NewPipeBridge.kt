@@ -52,23 +52,31 @@ class StreamResolver(http: OkHttpClient) {
     private val cache = ConcurrentHashMap<String, ResolvedAudio>()
 
     /** Devuelve la URL directa del mejor audio. Bloqueante: llamar fuera del hilo principal. */
-    fun resolve(videoId: String, preferM4a: Boolean = false, dataSaver: Boolean = false): ResolvedAudio {
+    fun resolve(videoId: String, preferM4a: Boolean = false, dataSaver: Boolean = false, quality: EffectiveQuality? = null): ResolvedAudio {
+        val q = quality ?: if (dataSaver) EffectiveQuality.Low else EffectiveQuality.High
         val now = System.currentTimeMillis()
-        if (!preferM4a && !dataSaver) cache[videoId]?.takeIf { it.expiresAt > now }?.let { return it }
+        if (!preferM4a && q == EffectiveQuality.High) cache[videoId]?.takeIf { it.expiresAt > now }?.let { return it }
 
         val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
         val streams = info.audioStreams.filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl }
         require(streams.isNotEmpty()) { "Sin audio disponible para $videoId" }
         val pick: AudioStream = (if (preferM4a) streams.filter { it.format?.suffix == "m4a" }.ifEmpty { streams } else streams)
-            .let { list -> if (dataSaver) list.minBy { it.averageBitrate } else list.maxBy { it.averageBitrate } }
+            .let { list ->
+                when (q) {
+                    EffectiveQuality.Low -> list.minBy { it.averageBitrate }
+                    EffectiveQuality.High -> list.maxBy { it.averageBitrate }
+                    // la más cercana a 128 kbps
+                    EffectiveQuality.Normal -> list.minBy { kotlin.math.abs(it.averageBitrate - 128) }
+                }
+            }
         val r = ResolvedAudio(
             url = pick.content,
             mime = pick.format?.mimeType ?: "audio/mp4",
             bitrate = pick.averageBitrate,
-            expiresAt = now + 4 * 60 * 60 * 1000L, // las URLs de YouTube duran ~6 h
+            expiresAt = urlExpiry(pick.content, now + 4 * 60 * 60 * 1000L),
             headers = mapOf("User-Agent" to InnerTube.USER_AGENT),
         )
-        if (!preferM4a && !dataSaver) cache[videoId] = r
+        if (!preferM4a && q == EffectiveQuality.High) cache[videoId] = r
         return r
     }
 

@@ -169,4 +169,8 @@ class Settings(context: Context) {
     private val _videoQ = MutableStateFlow(p.getInt("video_q", 720))
     val videoQuality: StateFlow<Int> = _videoQ.asStateFlow()
     fun setVideoQuality(v: Int) { _videoQ.value = v; p.edit().putInt("video_q", v).apply() }
+
+    private val _quality = MutableStateFlow(runCatching { AudioQuality.valueOf(p.getString("audio_quality", "Auto")!!) }.getOrDefault(AudioQuality.Auto))
+    val audioQuality: StateFlow<AudioQuality> = _quality.asStateFlow()
+    fun setAudioQuality(v: AudioQuality) { _quality.value = v; p.edit().putString("audio_quality", v.name).apply() }
 }
