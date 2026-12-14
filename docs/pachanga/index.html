@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Pachanga · Tumbao</title>
+<style>
+  :root { --bg:#000; --card:#161618; --card2:#242427; --text:#fff; --muted:#8e8e93; --pink:#ff5c8a; --green:#34c759; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font-family:Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; letter-spacing:-.01em; }
+  body { min-height:100vh; padding-bottom:env(safe-area-inset-bottom); }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  input { font:inherit; }
+  .hidden { display:none !important; }
+  .wrap { max-width:520px; margin:0 auto; padding:0 16px 120px; }
+  h1 { font-size:30px; font-weight:800; letter-spacing:-.04em; margin:6px 0 4px; }
+  .muted { color:var(--muted); }
+  .pill { border-radius:999px; padding:12px 20px; font-weight:600; background:var(--card2); }
+  .pill.main { background:#fff; color:#000; }
+  .pill.pink { background:var(--pink); color:#fff; }
+  .card { background:var(--card); border-radius:22px; padding:16px; }
+  /* Unirse */
+  #join { display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:36px; gap:14px; }
+  #join .tumbi { width:120px; animation:bob 1.1s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-8px) rotate(-3deg); } }
+  .avatarPick { width:104px; height:104px; border-radius:50%; background:var(--card2); display:flex; align-items:center; justify-content:center;
+    overflow:hidden; font-size:13px; color:var(--muted); position:relative; }
+  .avatarPick img { width:100%; height:100%; object-fit:cover; }
+  .field { width:100%; background:var(--card); border:1px solid var(--card2); color:#fff; border-radius:16px; padding:15px 16px; font-size:17px; outline:none; }
+  .field:focus { border-color:#fff3; }
+  .err { color:#ff6b6b; min-height:20px; font-size:14px; }
+  /* Sala */
+  header.room { display:flex; align-items:center; gap:12px; padding:16px 0 6px; position:sticky; top:0; background:linear-gradient(#000 70%,#0000); z-index:5; }
+  header.room .t { flex:1; min-width:0; }
+  header.room .t b { display:block; font-size:19px; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .faces { display:flex; }
+  .face { width:34px; height:34px; border-radius:50%; border:2px solid #000; margin-left:-10px; background:#555; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex:none; }
+  .face img { width:100%; height:100%; object-fit:cover; }
+  .now { position:relative; border-radius:26px; overflow:hidden; margin-top:8px; background:#1c1a24; }
+  .now .bgart { position:absolute; inset:-30px; background-size:cover; background-position:center; filter:blur(40px) brightness(.55); }
+  .now .in { position:relative; padding:18px; display:flex; gap:16px; align-items:center; }
+  .now .art { width:112px; height:112px; border-radius:16px; background:#333 center/cover; flex:none; box-shadow:0 8px 30px #0008; }
+  .now .meta { min-width:0; }
+  .now .label { font-size:12px; color:#fff9; text-transform:uppercase; letter-spacing:.06em; font-weight:700; }
+  .now .title { font-size:21px; font-weight:800; letter-spacing:-.03em; margin:4px 0 2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .now .artist { color:#fffb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .by { display:flex; align-items:center; gap:6px; font-size:12px; color:#fffb; margin-top:8px; }
+  .by .face { width:20px; height:20px; margin:0; border:0; font-size:10px; }
+  .bar { position:relative; height:5px; background:#ffffff33; border-radius:9px; margin:0 18px 18px; overflow:hidden; }
+  .bar i { position:absolute; left:0; top:0; bottom:0; background:#fff; border-radius:9px; }
+  .reacts { display:flex; justify-content:space-between; margin:14px 0 6px; }
+  .reacts button { font-size:26px; width:52px; height:52px; border-radius:50%; background:var(--card); transition:transform .12s; }
+  .reacts button:active { transform:scale(.85); }
+  .tabs { display:flex; background:var(--card); border-radius:999px; padding:4px; margin:16px 0 8px; }
+  .tabs button { flex:1; padding:10px; border-radius:999px; background:none; color:var(--muted); font-weight:600; }
+  .tabs button.on { background:var(--card2); color:#fff; }
+  .row { display:flex; align-items:center; gap:12px; padding:9px 2px; }
+  .row .a { width:50px; height:50px; border-radius:9px; background:#333 center/cover; flex:none; }
+  .row .m { flex:1; min-width:0; }
+  .row .m b { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .m span { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .add { width:42px; height:42px; border-radius:50%; background:var(--card2); font-size:24px; flex:none; }
+  .add.done { background:var(--green); }
+  .num { width:22px; color:var(--muted); font-weight:600; text-align:center; flex:none; }
+  .person .face { width:48px; height:48px; margin:0; border:0; font-size:20px; }
+  .tag { font-size:11px; padding:3px 8px; border-radius:99px; background:var(--card2); color:var(--muted); }
+  .tag.host { background:var(--pink); color:#fff; }
+  .search { display:flex; gap:8px; position:sticky; top:62px; z-index:4; background:#000; padding:6px 0; }
+  .empty { text-align:center; color:var(--muted); padding:34px 10px; }
+  .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(30px); opacity:0; background:#fff; color:#000;
+    padding:12px 18px; border-radius:999px; font-weight:600; transition:all .25s; z-index:20; max-width:90vw; text-align:center; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .fly { position:fixed; bottom:90px; font-size:34px; pointer-events:none; animation:fly 2.6s ease-out forwards; z-index:15; text-align:center; }
+  .fly small { display:block; font-size:11px; color:#fff; background:#0008; border-radius:9px; padding:1px 6px; }
+  @keyframes fly { 0%{ transform:translateY(0) scale(.6); opacity:0 } 15%{ opacity:1; transform:translateY(-30px) scale(1.1) } 100%{ transform:translateY(-320px) scale(1); opacity:0 } }
+  .skip { margin-left:auto; }
+  .listen { display:block; width:calc(100% - 32px); margin:12px 16px 14px; padding:12px; border-radius:14px; background:rgba(255,255,255,.16); color:#fff; font-weight:700; position:relative; }
+  .listen.on { background:#ff5c8a; }
+  .ytbox { position:relative; margin:0 16px 14px; border-radius:14px; overflow:hidden; aspect-ratio:16/9; background:#000; }
+  .ytbox iframe, .ytbox #yt { width:100%; height:100%; }
+  .ctrls { display:flex; justify-content:center; align-items:center; gap:22px; margin:14px 0 4px; }
+  .ctrls button { background:none; color:#fff; font-size:28px; width:52px; height:52px; border-radius:50%; }
+  .ctrls button.big { background:var(--party, #ff5c8a); width:64px; height:64px; font-size:26px; }
+  .vol { display:flex; align-items:center; gap:10px; margin:6px 8px; }
+  .vol input { flex:1; accent-color:#ff5c8a; }
+  .qbtn { background:var(--card2); color:#fff; border-radius:10px; padding:6px 9px; margin-left:4px; font-size:13px; }
+  .liked { color:#ff5c8a; }
+  .spin { width:28px; height:28px; border:3px solid #fff3; border-top-color:#fff; border-radius:50%; animation:sp .8s linear infinite; margin:30px auto; }
+  @keyframes sp { to { transform:rotate(360deg) } }
+</style>
+</head>
+<body>
+<!-- Tumbi -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="note"><ellipse cx="38" cy="35" rx="10" ry="7.6" transform="rotate(-20 38 35)"/><rect x="27.6" y="7" width="4.6" height="29" rx="2"/><path d="M30 7 C22 9 15 15 15 25 C18.5 19.5 24 17.5 30 18 Z"/></g>
+    <g id="tumbi">
+      <g stroke="#2B1B3D" stroke-width="6" stroke-linejoin="round" fill="#2B1B3D"><use href="#note" transform="rotate(-10 38 35)"/><use href="#note" transform="translate(120 0) scale(-1 1) rotate(-10 38 35)"/></g>
+      <g fill="#FF5C8A"><use href="#note" transform="rotate(-10 38 35)"/><use href="#note" transform="translate(120 0) scale(-1 1) rotate(-10 38 35)"/></g>
+      <path d="M60 40 C89 40 106 57 106 79 C106 99 87 108 60 108 C33 108 14 99 14 79 C14 57 31 40 60 40 Z" fill="#FFF6F0" stroke="#2B1B3D" stroke-width="3"/>
+      <path d="M22 94 C34 103 86 103 98 94 C92 103 78 106.5 60 106.5 C42 106.5 28 103 22 94 Z" fill="#F1DED4"/>
+      <ellipse cx="44" cy="74" rx="5.2" ry="6.8" fill="#2B1B3D"/><ellipse cx="76" cy="74" rx="5.2" ry="6.8" fill="#2B1B3D"/>
+      <circle cx="46" cy="71.3" r="1.9" fill="#fff"/><circle cx="78" cy="71.3" r="1.9" fill="#fff"/>
+      <ellipse cx="32" cy="85" rx="7.5" ry="4.5" fill="#FF7AA8" opacity=".85"/><ellipse cx="88" cy="85" rx="7.5" ry="4.5" fill="#FF7AA8" opacity=".85"/>
+      <path d="M53.5 83 q3.25 4.2 6.5 0 q3.25 4.2 6.5 0" fill="none" stroke="#2B1B3D" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <!-- Pantalla para unirse -->
+  <section id="join">
+    <svg class="tumbi" viewBox="0 0 120 120"><use href="#tumbi"/></svg>
+    <div>
+      <div class="muted" id="hostLine">Te invitaron a una</div>
+      <h1 id="roomTitle">Pachanga 🎉</h1>
+      <div class="muted">Pon canciones en la cola y reacciona a lo que suena.</div>
+    </div>
+    <label class="avatarPick" id="avatarPick">
+      <span id="avatarHint">Tu foto<br>(opcional)</span>
+      <img id="avatarImg" class="hidden" alt="">
+      <input type="file" accept="image/*" id="avatarFile" class="hidden">
+    </label>
+    <input class="field" id="name" maxlength="30" placeholder="¿Cómo te llamas?" autocomplete="nickname">
+    <input class="field hidden" id="pin" inputmode="numeric" maxlength="4" placeholder="Código de 4 números">
+    <div class="err" id="joinErr"></div>
+    <button class="pill main" id="joinBtn" style="width:100%">Entrar a la Pachanga</button>
+    <div class="muted" style="font-size:13px">¿Tienes Tumbao? Escanea el QR desde la app para entrar con tu perfil.</div>
+  </section>
+
+  <!-- Sala -->
+  <section id="room" class="hidden">
+    <header class="room">
+      <svg viewBox="0 0 120 120" width="40" height="40"><use href="#tumbi"/></svg>
+      <div class="t"><b id="roomName">Pachanga</b><span class="muted" id="roomCount" style="font-size:13px"></span></div>
+      <div class="faces" id="faces"></div>
+    </header>
+
+    <div class="now" id="now">
+      <div class="bgart" id="nowBg"></div>
+      <div class="in">
+        <div class="art" id="nowArt"></div>
+        <div class="meta">
+          <div class="label" id="nowLabel">Sonando ahora</div>
+          <div class="title" id="nowTitle">Nada sonando todavía</div>
+          <div class="artist" id="nowArtist">Pon la primera canción 👇</div>
+          <div class="by hidden" id="nowBy"></div>
+        </div>
+      </div>
+      <button class="listen" id="listenBtn">🎧 Escuchar en este teléfono</button>
+      <div class="ytbox hidden" id="ytBox"><div id="yt"></div></div>
+      <div class="in hidden">
+      </div>
+      <div class="bar"><i id="nowBar" style="width:0"></i></div>
+    </div>
+
+    <div class="ctrls hidden" id="ctrls">
+      <button data-a="prev" aria-label="Anterior">⏮</button>
+      <button data-a="toggle" class="big" id="playBtn" aria-label="Reproducir">⏯</button>
+      <button data-a="next" aria-label="Siguiente">⏭</button>
+    </div>
+    <div class="vol hidden" id="volRow">🔈<input type="range" id="vol" min="0" max="100">🔊</div>
+    <div class="reacts" id="reacts"></div>
+
+    <div class="tabs">
+      <button data-tab="queue" class="on">Cola</button>
+      <button data-tab="recs">Grupo</button>
+      <button data-tab="search">Buscar</button>
+      <button data-tab="people">Gente</button>
+    </div>
+
+    <div id="tab-queue"></div>
+    <div id="tab-search" class="hidden">
+      <div class="search">
+        <input class="field" id="q" placeholder="Busca una canción o artista" enterkeyhint="search">
+      </div>
+      <div id="results"><div class="empty">Busca una canción para agregarla a la cola 🎶</div></div>
+    </div>
+    <div id="tab-recs" class="hidden"><div class="empty">Cargando…</div></div>
+    <div id="tab-people" class="hidden"></div>
+
+    <div style="display:flex;gap:10px;margin-top:24px">
+      <button class="pill hidden" id="skipBtn">Saltar canción ⏭</button>
+      <button class="pill skip" id="leaveBtn">Salir</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  let pin = params.get('c') || '';
+  // Por internet: ?p=CÓDIGO (se conecta directo al teléfono anfitrión por WebRTC, con PeerJS)
+  const PEER = (params.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const NATIVE = window.TumbaoNative || null;
+  const KEY = 'pachanga:' + (PEER ? 'p:' + PEER : location.host);
+  let token = localStorage.getItem(KEY + ':t') || '';
+  let avatarData = localStorage.getItem('pachanga:avatar') || '';
+  if (!avatarData && window.TumbaoNative && TumbaoNative.profileAvatar) avatarData = TumbaoNative.profileAvatar() || '';
+  let lastReaction = 0, state = null, nowBase = null, polling = null, tab = 'queue';
+  const added = new Set();
+  const EMOJIS = ['🔥','❤️','💃','🙌','😂','🎉'];
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2400); }
+  function face(m, cls = 'face') {
+    const color = ['#6E6A50','#4F6B57','#59647A','#6F454B','#5A527A','#6B5B3F','#3C7A8C'][(m.name || '?').length % 7];
+    const src = avatarSrc(m.avatar);
+    return `<div class="${cls}" style="background:${color}">${src ? `<img src="${esc(src)}" alt="">` : esc((m.name || '?')[0].toUpperCase())}</div>`;
+  }
+  // ---------- Conexión por internet ----------
+  let conn = null, connReady = null, reqSeq = 0;
+  const pending = {};
+  function connect() {
+    if (connReady) return connReady;
+    connReady = new Promise((resolve, reject) => {
+      const peer = new Peer(Object.assign({ debug: 0, config: { iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' } ] } }, window.PEER_OPTS || {}));
+      const fail = (msg) => { connReady = null; reject(new Error(msg)); };
+      const timer = setTimeout(() => fail('No encuentro la Pachanga. Revisa el código y que el anfitrión la tenga abierta.'), 20000);
+      peer.on('error', (e) => { clearTimeout(timer); fail(e.type === 'peer-unavailable' ? 'Esa Pachanga no existe o ya terminó. Revisa el código.' : 'Sin conexión: ' + (e.type || e)); });
+      peer.on('open', () => {
+        conn = peer.connect('tumbao-pch-' + PEER, { reliable: true });
+        conn.on('open', () => { clearTimeout(timer); resolve(conn); });
+        conn.on('data', (m) => { const p = pending[m.id]; if (p) { delete pending[m.id]; p(m); } });
+        conn.on('close', () => { connReady = null; conn = null; toast('Se cortó la conexión, reconectando…'); });
+      });
+    });
+    return connReady;
+  }
+  async function peerFetch(path, body) {
+    const c = await connect();
+    const id = String(++reqSeq);
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => { delete pending[id]; reject(new Error('La Pachanga tardó mucho en responder')); }, 15000);
+      pending[id] = (m) => { clearTimeout(t); resolve(m); };
+      c.send({ id, path, body: body ? JSON.stringify(body) : null });
+    });
+  }
+  // Fotos de perfil: por internet llegan por el mismo canal y se guardan
+  const avatarCache = {}, avatarAsked = {};
+  function avatarSrc(url) {
+    if (!url || !PEER || /^(data:|https?:)/.test(url)) return url;
+    if (avatarCache[url]) return avatarCache[url];
+    if (!avatarAsked[url]) {
+      avatarAsked[url] = 1;
+      peerFetch(url).then(m => { if (m.b64) { avatarCache[url] = 'data:' + (m.type || 'image/jpeg') + ';base64,' + m.b64; if (state) render(state); } }).catch(() => {});
+    }
+    return '';
+  }
+
+  async function api(path, body) {
+    if (PEER) {
+      const m = await peerFetch(path, body);
+      const j = (() => { try { return JSON.parse(m.body); } catch (_) { return { ok: false, error: 'Respuesta inválida' }; } })();
+      if (m.status === 401) { localStorage.removeItem(KEY + ':t'); token = ''; showJoin(); }
+      if (m.status >= 400 || !j.ok) throw new Error(j.error || 'Error');
+      return j;
+    }
+    const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+    const r = await fetch(path, opt);
+    const j = await r.json().catch(() => ({ ok: false, error: 'Sin conexión' }));
+    if (r.status === 401) { localStorage.removeItem(KEY + ':t'); token = ''; showJoin(); }
+    if (!r.ok || !j.ok) throw new Error(j.error || 'Error');
+    return j;
+  }
+
+  // ---------- Unirse ----------
+  if (!PEER && /github\.io$/.test(location.hostname)) {
+    const c = prompt('Escribe el código de 6 letras de la Pachanga');
+    if (c) { location.search = '?p=' + c.trim().toUpperCase(); }
+  }
+  async function showJoin() {
+    clearInterval(polling);
+    $('room').classList.add('hidden'); $('join').classList.remove('hidden');
+    $('name').value = localStorage.getItem('pachanga:name') || (NATIVE && NATIVE.profileName ? NATIVE.profileName() : '');
+    if (avatarData) { $('avatarImg').src = avatarData; $('avatarImg').classList.remove('hidden'); $('avatarHint').classList.add('hidden'); }
+    try {
+      const info = await api('/api/info?c=' + encodeURIComponent(pin));
+      $('roomTitle').textContent = info.room + ' 🎉';
+      $('hostLine').textContent = info.host.name + ' te invitó a su';
+      $('roomTitle').textContent = 'Pachanga 🎉';
+      if (!info.pinOk) $('pin').classList.remove('hidden');
+    } catch (e) { $('joinErr').textContent = PEER ? e.message : 'No encuentro la Pachanga. ¿Estás en la misma red Wi-Fi?'; }
+  }
+  $('avatarFile').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'), S = 192; c.width = c.height = S;
+      const side = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+      avatarData = c.toDataURL('image/jpeg', 0.82);
+      try { localStorage.setItem('pachanga:avatar', avatarData); } catch (_) {}
+      $('avatarImg').src = avatarData; $('avatarImg').classList.remove('hidden'); $('avatarHint').classList.add('hidden');
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f);
+  });
+  $('joinBtn').addEventListener('click', async () => {
+    const name = $('name').value.trim();
+    if (!name) { $('joinErr').textContent = 'Escribe tu nombre'; return; }
+    if (!$('pin').classList.contains('hidden')) pin = $('pin').value.trim();
+    $('joinBtn').disabled = true; $('joinErr').textContent = '';
+    try {
+      const j = await api('/api/join', { c: pin, name, avatar: avatarData, t: token, app: false });
+      token = j.token; localStorage.setItem(KEY + ':t', token); localStorage.setItem('pachanga:name', name);
+      enterRoom();
+    } catch (e) { $('joinErr').textContent = e.message; }
+    $('joinBtn').disabled = false;
+  });
+
+  // ---------- Sala ----------
+  function enterRoom() {
+    $('join').classList.add('hidden'); $('room').classList.remove('hidden');
+    $('reacts').innerHTML = EMOJIS.map(e => `<button data-e="${e}">${e}</button>`).join('');
+    poll(); clearInterval(polling); polling = setInterval(poll, 2000);
+  }
+  async function poll() {
+    try {
+      const sentAt = Date.now();
+      const s = await api('/api/state?t=' + encodeURIComponent(token) + '&r=' + lastReaction);
+      s.sampledAt = Date.now() - (Date.now() - sentAt) / 2;
+      state = s; render(s); syncListen(s);
+      s.reactions.forEach(r => { if (r.id > lastReaction) { lastReaction = r.id; if (r.memberId !== s.you.id) flyEmoji(r.emoji, r.name); } });
+    } catch (e) { /* reintenta en el siguiente ciclo */ }
+  }
+  function render(s) {
+    $('roomName').textContent = s.room;
+    $('roomCount').textContent = s.members.length + (s.members.length === 1 ? ' persona' : ' personas');
+    $('faces').innerHTML = s.members.slice(0, 5).map(m => face(m)).join('');
+    const n = s.now;
+    if (n) {
+      $('nowTitle').textContent = n.title; $('nowArtist').textContent = n.artist;
+      $('nowArt').style.backgroundImage = `url("${n.artwork}")`; $('nowBg').style.backgroundImage = `url("${n.artwork}")`;
+      $('nowLabel').textContent = n.playing ? 'Sonando ahora' : 'En pausa';
+      if (n.addedBy) { $('nowBy').innerHTML = face(n.addedBy) + 'La puso ' + esc(n.addedBy.name); $('nowBy').classList.remove('hidden'); }
+      else $('nowBy').classList.add('hidden');
+      nowBase = { pos: n.positionMs, dur: n.durationMs, at: Date.now(), playing: n.playing };
+    } else nowBase = null;
+    $('skipBtn').classList.add('hidden');
+    $('ctrls').classList.toggle('hidden', !s.canControl);
+    $('playBtn').textContent = n && n.playing ? '⏸' : '▶';
+    $('volRow').classList.toggle('hidden', !s.canVolume);
+    if (!volDragging) $('vol').value = Math.round((s.volume ?? 1) * 100);
+    if (tab === 'queue') renderQueue(s);
+    if (tab === 'people') renderPeople(s);
+  }
+  // ---------- Escuchar aquí también (como la Jam a distancia) ----------
+  let listening = false, yt = null, ytReady = false, ytVideo = null, lastSeek = 0;
+  function hostPos(s) { const n = s.now; return n ? n.positionMs + (n.playing ? Date.now() - s.sampledAt : 0) : 0; }
+  function loadYT() {
+    return new Promise((resolve) => {
+      if (window.YT && YT.Player) return resolve();
+      window.onYouTubeIframeAPIReady = resolve;
+      const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(t);
+    });
+  }
+  async function startListen() {
+    listening = true; $('listenBtn').classList.add('on'); $('listenBtn').textContent = '🎧 Escuchando aquí · toca para parar';
+    clearInterval(polling); polling = setInterval(poll, 1000);
+    if (NATIVE) { NATIVE.setListening(true); if (state) syncListen(state); return; }
+    $('ytBox').classList.remove('hidden');
+    await loadYT();
+    const n = state && state.now;
+    yt = new YT.Player('yt', { videoId: n ? n.id : '', playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, start: Math.floor(hostPos(state) / 1000) },
+      events: {
+        onReady: () => { ytReady = true; ytVideo = n ? n.id : null; if (state) syncListen(state); },
+        onError: (e) => { if (e.data === 101 || e.data === 150 || e.data === 153) toast('Esta canción no se puede escuchar desde el navegador'); },
+      } });
+  }
+  function stopListen() {
+    listening = false; $('listenBtn').classList.remove('on'); $('listenBtn').textContent = '🎧 Escuchar en este teléfono';
+    clearInterval(polling); polling = setInterval(poll, 2000);
+    if (NATIVE) { NATIVE.setListening(false); return; }
+    try { yt && yt.destroy(); } catch (_) {}
+    yt = null; ytReady = false; ytVideo = null; $('ytBox').classList.add('hidden'); $('ytBox').innerHTML = '<div id="yt"></div>';
+  }
+  $('listenBtn').addEventListener('click', () => listening ? stopListen() : startListen());
+  function syncListen(s) {
+    if (!listening) return;
+    const n = s.now, pos = hostPos(s);
+    if (NATIVE) { NATIVE.sync(JSON.stringify(n ? { id: n.id, title: n.title, artist: n.artist, thumbnail: n.artwork, duration: n.duration || 0 } : null), pos, !!(n && n.playing), Date.now()); return; }
+    if (!yt || !ytReady) return;
+    if (!n) { yt.pauseVideo(); return; }
+    if (ytVideo !== n.id) { ytVideo = n.id; yt.loadVideoById(n.id, pos / 1000); lastSeek = Date.now(); return; }
+    const mine = (yt.getCurrentTime() || 0) * 1000;
+    if (Date.now() - lastSeek > 3000 && Math.abs(mine - pos) > 1200) { yt.seekTo((pos + 300) / 1000, true); lastSeek = Date.now(); }
+    const st = yt.getPlayerState();
+    if (n.playing && st !== 1 && st !== 3) yt.playVideo(); else if (!n.playing && st === 1) yt.pauseVideo();
+  }
+
+  function songRow(x, right, subHtml) {
+    return `<div class="row"><div class="a" style="background-image:url('${esc(x.artwork)}')"></div>
+      <div class="m"><b>${esc(x.title)}</b><span>${subHtml || esc(x.artist)}${x.duration ? ' · ' + fmt(x.duration * 1000) : ''}</span></div>${right || ''}</div>`;
+  }
+  function renderQueue(s) {
+    $('tab-queue').innerHTML = s.queue.length
+      ? '<div class="muted" style="margin:6px 0">Lo que viene</div>' + s.queue.map((x, i) =>
+          songRow(x, (x.addedBy ? `<div title="${esc(x.addedBy.name)}">${face(x.addedBy)}</div>` : '') + queueBtns(s, x, i)).replace('<div class="row">', `<div class="row"><div class="num">${i + 1}</div>`)).join('')
+      : '<div class="empty">La cola está vacía. Ve a <b>Buscar</b> y pon algo 🔥</div>';
+  }
+  let volDragging = false;
+  function queueBtns(s, x, i) {
+    const mine = x.addedBy && x.addedBy.id === s.you.id;
+    let h = '';
+    if (s.canReorder && i > 0) h += `<button class="qbtn" data-mv="${i}" data-to="${i - 1}" title="Subir">↑</button>`;
+    if (s.canReorder && i < s.queue.length - 1) h += `<button class="qbtn" data-mv="${i}" data-to="${i + 1}" title="Bajar">↓</button>`;
+    if (s.canReorder || mine) h += `<button class="qbtn" data-rm="${esc(x.id)}" title="Quitar">✕</button>`;
+    return h;
+  }
+  $('tab-queue').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    try {
+      if (b.dataset.rm) { await api('/api/remove', { t: token, id: b.dataset.rm }); toast('Quitada'); }
+      else if (b.dataset.mv) await api('/api/move', { t: token, from: +b.dataset.mv, to: +b.dataset.to });
+      poll();
+    } catch (err) { toast(err.message); }
+  });
+  $('ctrls').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    try { await api('/api/control', { t: token, action: b.dataset.a }); setTimeout(poll, 300); } catch (err) { toast(err.message); }
+  });
+  $('vol').addEventListener('input', () => { volDragging = true; });
+  $('vol').addEventListener('change', async () => {
+    volDragging = false;
+    try { await api('/api/volume', { t: token, v: $('vol').value / 100 }); } catch (err) { toast(err.message); }
+  });
+  let recsList = [];
+  async function loadRecs() {
+    try {
+      const j = await api('/api/recs?t=' + encodeURIComponent(token));
+      recsList = j.results;
+      $('tab-recs').innerHTML = recsList.length
+        ? '<div class="muted" style="margin:6px 0">Canciones que le gustan al grupo</div>' + recsList.map((x, i) => songRow(x, `<button class="add" data-rec="${i}">+</button>`,
+            x.likedBy.length > 1 ? '<span class="liked">♥ Les gusta a ' + x.likedBy.map(esc).join(' y ') + '</span>' : esc(x.artist))).join('')
+        : '<div class="empty">Cuando entren personas con Tumbao, aquí salen canciones que les gustan a varios 💞</div>';
+    } catch (err) { $('tab-recs').innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+  }
+  $('tab-recs').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-rec]'); if (!b || b.disabled) return;
+    const song = recsList[+b.dataset.rec]; b.disabled = true;
+    try { const j = await api('/api/add', { t: token, song }); b.classList.add('done'); b.textContent = '✓'; toast(`Agregada · va en el puesto ${j.position}`); poll(); }
+    catch (err) { toast(err.message); b.disabled = false; }
+  });
+  function renderPeople(s) {
+    $('tab-people').innerHTML = s.members.map(m => `<div class="row person">${face(m)}<div class="m"><b>${esc(m.name)}${m.id === s.you.id ? ' (tú)' : ''}</b></div>
+      ${m.host ? '<span class="tag host">Anfitrión</span>' : `<span class="tag">${m.app ? 'Tumbao' : 'Navegador'}</span>`}</div>`).join('');
+  }
+  setInterval(() => {
+    if (!nowBase) { $('nowBar').style.width = '0'; return; }
+    const pos = nowBase.playing ? nowBase.pos + (Date.now() - nowBase.at) : nowBase.pos;
+    $('nowBar').style.width = (nowBase.dur ? Math.min(100, pos / nowBase.dur * 100) : 0) + '%';
+  }, 500);
+
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    ['queue', 'recs', 'search', 'people'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== tab));
+    if (tab === 'recs') loadRecs();
+    if (tab === 'search') setTimeout(() => $('q').focus(), 50);
+    if (state) render(state);
+  }));
+
+  let searchTimer = null, lastResults = [];
+  $('q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 450); });
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(searchTimer); search(); $('q').blur(); } });
+  async function search() {
+    const q = $('q').value.trim();
+    if (!q) { $('results').innerHTML = '<div class="empty">Busca una canción para agregarla a la cola 🎶</div>'; return; }
+    $('results').innerHTML = '<div class="spin"></div>';
+    try {
+      const j = await api('/api/search?t=' + encodeURIComponent(token) + '&q=' + encodeURIComponent(q));
+      lastResults = j.results;
+      $('results').innerHTML = j.results.length ? j.results.map((x, i) =>
+        songRow(x, `<button class="add ${added.has(x.id) ? 'done' : ''}" data-i="${i}">${added.has(x.id) ? '✓' : '+'}</button>`)).join('')
+        : '<div class="empty">No encontré nada 😕</div>';
+    } catch (e) { $('results').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  $('results').addEventListener('click', async (e) => {
+    const b = e.target.closest('.add'); if (!b || b.classList.contains('done')) return;
+    const song = lastResults[+b.dataset.i];
+    const copy = { id: song.id, title: song.title, artist: song.artist, thumbnail: song.thumbnail, duration: song.duration };
+    b.disabled = true;
+    try {
+      const j = await api('/api/add', { t: token, song: copy });
+      added.add(song.id); b.classList.add('done'); b.textContent = '✓';
+      toast(j.position <= 1 ? '¡Va después de la que suena! 🎉' : `Agregada · va en el puesto ${j.position}`);
+      poll();
+    } catch (err) { toast(err.message); }
+    b.disabled = false;
+  });
+
+  $('reacts').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    flyEmoji(b.dataset.e, 'Tú');
+    try { await api('/api/react', { t: token, emoji: b.dataset.e }); } catch (err) { toast(err.message); }
+  });
+  function flyEmoji(e, who) {
+    const el = document.createElement('div'); el.className = 'fly';
+    el.style.left = (10 + Math.random() * 75) + 'vw';
+    el.innerHTML = esc(e) + `<small>${esc(who)}</small>`;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 2700);
+  }
+  $('skipBtn').addEventListener('click', async () => { try { await api('/api/skip', { t: token }); toast('Saltada ⏭'); poll(); } catch (e) { toast(e.message); } });
+  $('leaveBtn').addEventListener('click', async () => {
+    try { await api('/api/leave', { t: token }); } catch (_) {}
+    localStorage.removeItem(KEY + ':t'); token = ''; showJoin();
+  });
+
+  // Arranque: si ya entré antes desde este teléfono, vuelvo directo a la sala
+  if (token) api('/api/state?t=' + encodeURIComponent(token)).then(enterRoom).catch(showJoin); else showJoin();
+})();
+</script>
+</body>
+</html>

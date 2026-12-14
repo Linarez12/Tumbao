@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="peerjs.min.js"></script></head>
+<body>
+<script>
+// Puente "Pachanga por internet": el teléfono anfitrión recibe a los invitados por WebRTC (PeerJS)
+// y pasa cada pedido a su propio servidor local; así funciona igual que en el mismo Wi-Fi.
+const conns = {};
+let peer = null;
+function start(id) {
+  peer = new Peer(id, Object.assign({ debug: 0, config: { iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' } ] } }, window.PEER_OPTS || {}));
+  peer.on('open', (pid) => TumbaoHost.onOpen(pid));
+  peer.on('error', (e) => TumbaoHost.onError(String(e && e.type || e)));
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch (_) {} }, 2000));
+  peer.on('connection', (conn) => {
+    conns[conn.connectionId] = conn;
+    conn.on('data', (m) => { try { TumbaoHost.request(conn.connectionId, JSON.stringify(m)); } catch (e) {} });
+    conn.on('close', () => { delete conns[conn.connectionId]; });
+    conn.on('error', () => { delete conns[conn.connectionId]; });
+  });
+}
+function reply(cid, json) { const c = conns[cid]; if (c && c.open) c.send(JSON.parse(json)); }
+function stop() { try { peer && peer.destroy(); } catch (_) {} }
+TumbaoHost.ready();
+</script>
+</body></html>

@@ -1,0 +1,14 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+# Firmas (nunca subir llaves)
+*.jks
+*.keystore
