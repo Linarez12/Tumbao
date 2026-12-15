@@ -54,7 +54,23 @@ object VideoSession {
     var songId by mutableStateOf<String?>(null); private set
 
     private var exo: ExoPlayer? = null
-    private val views = ArrayList<TextureView>()
+    /** Pantallitas donde se puede dibujar el video; sólo una a la vez (la de más prioridad). */
+    private class Slot(val view: TextureView, val priority: Int)
+    private val views = ArrayList<Slot>()
+    private var shown: TextureView? = null
+
+    /** Prioridad: reproductor grande > fondo de video > mini reproductor. */
+    const val BIG = 2; const val BACKGROUND = 1; const val MINI = 0
+
+    private fun pickSurface() {
+        val p = exo ?: return
+        // la de más prioridad; si empatan, la más nueva
+        val best = views.withIndex().maxWithOrNull(compareBy({ it.value.priority }, { it.index }))?.value?.view
+        if (best === shown) return
+        shown?.let { p.clearVideoTextureView(it) }
+        shown = best
+        best?.let { p.setVideoTextureView(it) }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var loadJob: Job? = null
     private var syncJob: Job? = null
@@ -83,18 +99,20 @@ object VideoSession {
                 override fun onPlayerError(e: androidx.media3.common.PlaybackException) { retry() }
             })
             exo = this
+            shown = null
         }
 
-    fun attach(ctx: Context, view: TextureView) {
+    fun attach(ctx: Context, view: TextureView, priority: Int) {
         releaseJob?.cancel()
-        views.remove(view); views += view
-        player(ctx).setVideoTextureView(view)
+        views.removeAll { it.view === view }; views += Slot(view, priority)
+        player(ctx)
+        pickSurface()
     }
 
     fun detach(view: TextureView) {
-        val wasTop = views.lastOrNull() == view
-        views.remove(view)
-        exo?.let { p -> if (wasTop) { p.clearVideoTextureView(view); views.lastOrNull()?.let { p.setVideoTextureView(it) } } }
+        views.removeAll { it.view === view }
+        if (shown === view) { exo?.clearVideoTextureView(view); shown = null }
+        pickSurface()
         if (views.isEmpty()) releaseJob = scope.launch { delay(30_000); release() }
     }
 
@@ -200,27 +218,30 @@ object VideoSession {
 
     fun release() {
         loadJob?.cancel(); syncJob?.cancel(); timelineJob?.cancel(); map = null
-        exo?.release(); exo = null
+        exo?.release(); exo = null; shown = null
         songId = null; ready = false; loading = false; error = null
     }
 }
 
 /** Muestra el video compartido; [fill] recorta para llenar (para el mini reproductor). */
 @Composable
-fun VideoPane(player: PlayerConnection, song: Song, modifier: Modifier = Modifier, fill: Boolean = false, showStatus: Boolean = true) {
+fun VideoPane(player: PlayerConnection, song: Song, modifier: Modifier = Modifier, fill: Boolean = false, showStatus: Boolean = true, priority: Int = VideoSession.BIG) {
     val ctx = LocalContext.current
     LaunchedEffect(song.id) { VideoSession.follow(ctx, player, song) }
     val a by animateFloatAsState(if (VideoSession.ready) 1f else 0f, label = "video")
     Box(modifier.background(if (VideoSession.ready || !fill) Color.Black else Color.Transparent), Alignment.Center) {
         var view by remember { mutableStateOf<TextureView?>(null) }
         DisposableEffect(Unit) { onDispose { view?.let { VideoSession.detach(it) } } }
+        // si el reproductor de video se volvió a crear, se le devuelve esta pantallita
+        LaunchedEffect(VideoSession.songId) { view?.let { VideoSession.attach(ctx, it, priority) } }
+
         val r = VideoSession.ratio.coerceIn(0.5f, 2.4f)
         if (fill) BoxWithConstraints(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape), contentAlignment = Alignment.Center) {
             // llenar recortando (como la portada): el lado corto se ajusta y lo demás se corta
             val w = maxOf(maxWidth, maxHeight * r); val h = w / r
-            AndroidView(factory = { c -> TextureView(c).also { view = it; VideoSession.attach(c, it) } },
+            AndroidView(factory = { c -> TextureView(c).also { view = it; VideoSession.attach(c, it, priority) } },
                 modifier = Modifier.requiredSize(w, maxOf(h, maxHeight)).alpha(a))
-        } else AndroidView(factory = { c -> TextureView(c).also { view = it; VideoSession.attach(c, it) } },
+        } else AndroidView(factory = { c -> TextureView(c).also { view = it; VideoSession.attach(c, it, priority) } },
             modifier = Modifier.fillMaxWidth().aspectRatio(r).alpha(a))
         // Mientras carga se ve la portada (no una pantalla negra)
         if (!VideoSession.ready && !fill) Artwork(song.artwork, Modifier.matchParentSize(), corner = 0.dp)

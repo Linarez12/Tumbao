@@ -14,7 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.osbin.tumbao.TumbaoApp
@@ -69,19 +72,13 @@ fun EqualizerSheet(onDismiss: () -> Unit) {
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         val v = levels.getOrElse(i) { 0 }
                         Text("${if (v > 0) "+" else ""}${(v / 100f).roundToInt()}", style = MaterialTheme.typography.labelSmall, color = T.muted)
-                        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                            // Slider vertical: girado 270°, con ancho = alto disponible
-                            BoxWithConstraints(Modifier.fillMaxHeight()) {
-                                val h = maxHeight
-                                Slider(value = v.toFloat(), valueRange = eq.minMb.toFloat()..eq.maxMb.toFloat(), colors = sliderColors(),
-                                    enabled = on,
-                                    onValueChange = { nv ->
-                                        val n = List(eq.bands.size) { j -> if (j == i) nv.roundToInt() else levels.getOrElse(j) { 0 } }
-                                        s.setEqPreset("Personalizado"); s.setEqLevels(n.joinToString(","))
-                                    },
-                                    modifier = Modifier.requiredWidth(h).rotate(270f))
-                            }
-                        }
+                        VerticalEqSlider(
+                            value = v, min = eq.minMb, max = eq.maxMb, enabled = on,
+                            onChange = { nv ->
+                                val n = List(eq.bands.size) { j -> if (j == i) nv else levels.getOrElse(j) { 0 } }
+                                s.setEqPreset("Personalizado"); s.setEqLevels(n.joinToString(","))
+                            },
+                            modifier = Modifier.weight(1f).width(44.dp).padding(vertical = 8.dp))
                         Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", style = MaterialTheme.typography.labelSmall, color = T.muted)
                     }
                 }
@@ -228,5 +225,50 @@ fun AudioOutputSheet(onDismiss: () -> Unit) {
         SheetTitle("¿Dónde suena?")
         AudioOutputPicker()
         Spacer(Modifier.height(28.dp))
+    }
+}
+
+/**
+ * Deslizador vertical del ecualizador, dibujado a mano: se queda dentro de su espacio
+ * (el Slider girado de Material se salía y tapaba los presets).
+ */
+@Composable
+private fun VerticalEqSlider(value: Int, min: Int, max: Int, enabled: Boolean, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val accent = if (enabled) T.accent else T.muted
+    val track = T.card2
+    val latest by androidx.compose.runtime.rememberUpdatedState(onChange)
+    fun valueAt(y: Float, h: Float): Int {
+        val f = (1f - (y / h)).coerceIn(0f, 1f)
+        val raw = min + f * (max - min)
+        return ((raw / 50f).roundToInt() * 50).coerceIn(min, max)   // pasos de 0.5 dB
+    }
+    androidx.compose.foundation.Canvas(
+        modifier
+            .pointerInput(enabled, min, max) {
+                if (!enabled) return@pointerInput
+                detectTapGestures { latest(valueAt(it.y, size.height.toFloat())) }
+            }
+            .pointerInput(enabled, min, max) {
+                if (!enabled) return@pointerInput
+                detectVerticalDragGestures(onDragStart = { latest(valueAt(it.y, size.height.toFloat())) }) { change, _ ->
+                    change.consume(); latest(valueAt(change.position.y, size.height.toFloat()))
+                }
+            }
+    ) {
+        val cx = size.width / 2
+        val w = 10.dp.toPx()
+        val r = 11.dp.toPx()
+        val top = r; val bottom = size.height - r; val len = bottom - top
+        fun yOf(v: Int) = bottom - (v - min).toFloat() / (max - min) * len
+        val zero = yOf(0.coerceIn(min, max)); val y = yOf(value.coerceIn(min, max))
+        drawRoundRect(track, androidx.compose.ui.geometry.Offset(cx - w / 2, top), androidx.compose.ui.geometry.Size(w, len),
+            androidx.compose.ui.geometry.CornerRadius(w / 2))
+        // línea del 0 dB
+        drawLine(accent.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(cx - w * 1.3f, zero), androidx.compose.ui.geometry.Offset(cx + w * 1.3f, zero), 2.dp.toPx())
+        val a = minOf(zero, y); val b = maxOf(zero, y)
+        if (b - a > 0.5f) drawRoundRect(accent, androidx.compose.ui.geometry.Offset(cx - w / 2, a), androidx.compose.ui.geometry.Size(w, b - a),
+            androidx.compose.ui.geometry.CornerRadius(w / 2))
+        drawCircle(accent, r, androidx.compose.ui.geometry.Offset(cx, y))
+        drawCircle(Color.White.copy(alpha = 0.9f), r * 0.42f, androidx.compose.ui.geometry.Offset(cx, y))
     }
 }

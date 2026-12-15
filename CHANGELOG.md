@@ -2,6 +2,11 @@
 
 <!-- Cada versión empieza con "## X.Y.Z". GitHub usa esta sección como notas de la Release y la app las muestra al avisar. -->
 
+## 0.9.2
+
+- **Video sin pantalla negra:** al poner "Video", el reproductor grande ya muestra el videoclip de una vez, sin tener que minimizar y volver a abrir.
+- **Ecualizador arreglado:** las barras ya no se montan encima de los presets; ahora son barras verticales propias, con la línea del 0 dB y pasos de medio decibel.
+
 ## 0.9.1
 
 - **Actualizaciones dentro de la app**: al abrir Tumbao revisa GitHub y, si hay versión nueva, te avisa con las novedades.

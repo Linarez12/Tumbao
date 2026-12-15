@@ -113,7 +113,7 @@ fun MiniPlayer(player: PlayerConnection, onOpen: () -> Unit) {
             androidx.compose.animation.AnimatedContent(VideoMode.on, label = "mini") { video ->
                 if (video) Box(Modifier.size(width = 88.dp, height = 52.dp).clip(RoundedCornerShape(12.dp))) {
                     Artwork(song.artwork, Modifier.matchParentSize(), corner = 12.dp)
-                    VideoPane(player, song, Modifier.matchParentSize(), fill = true, showStatus = false)
+                    VideoPane(player, song, Modifier.matchParentSize(), fill = true, showStatus = false, priority = VideoSession.MINI)
                 } else Artwork(song.artwork, Modifier.size(52.dp), corner = 12.dp)
             }
             Spacer(Modifier.width(12.dp))
@@ -198,7 +198,7 @@ private fun PlayerContent(player: PlayerConnection, onClose: () -> Unit) {
         val videoBg = bgMode == com.osbin.tumbao.data.PlayerBackground.Video && !VideoMode.on
         if (videoBg) Box(Modifier.fillMaxSize()) {
             // Fondo de video (como Mochy): el videoclip mudo detrás de todo, oscurecido para que se lea
-            VideoPane(player, song, Modifier.fillMaxSize(), fill = true, showStatus = false)
+            VideoPane(player, song, Modifier.fillMaxSize(), fill = true, showStatus = false, priority = VideoSession.BACKGROUND)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Black.copy(alpha = 0.35f), 0.5f to Black.copy(alpha = 0.45f), 1f to Black.copy(alpha = 0.85f))))
         }
         if (bgMode == com.osbin.tumbao.data.PlayerBackground.Blur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
