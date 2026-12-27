@@ -50,7 +50,10 @@ object TvCast {
     private var server: TvServer? = null
     private var watcher: Job? = null
     private var wifiLock: WifiManager.WifiLock? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        com.osbin.tumbao.CrashLog.record("TV", e)
+        runCatching { onMain { Volume.tv = 1f } }
+    })
 
     fun setSound(s: TvSound) { _sound.value = s; applyVolume() }
     fun setControl(v: Boolean) { _control.value = v }

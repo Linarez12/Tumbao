@@ -44,7 +44,14 @@ object Transmitir {
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Un error aquí nunca cierra la app: se muestra como aviso y vuelve a sonar el teléfono. */
+    private val crashGuard = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.e("Tumbao", "Transmitir", e)
+        com.osbin.tumbao.CrashLog.record("Transmitir", e)
+        runCatching { onMain { Volume.cast = 1f } }
+        _state.value = State.Error("Algo falló al transmitir (${e.javaClass.simpleName}). Sigue sonando en el teléfono.")
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashGuard)
     private var scanJob: Job? = null
     private var syncJob: Job? = null
     private var sink: CastSink? = null
@@ -80,7 +87,7 @@ object Transmitir {
     }
 
     private fun publish() {
-        val g = GoogleCast.routes.value.map { CastDevice("cast:" + it.id, it.name, CastDevice.Kind.GoogleCast, it.description ?: "Chromecast") }
+        val g = GoogleCast.routes.value.map { CastDevice("cast:" + it.id, it.name, CastDevice.Kind.GoogleCast, it.description) }
         // Una TV con Chromecast también puede salir por DLNA: se deja la de Cast (funciona mejor)
         val names = g.map { it.name.lowercase() }.toSet()
         val d = dlna.values.filter { it.name.lowercase() !in names }
@@ -97,7 +104,7 @@ object Transmitir {
             val base = TvCast.url.value ?: TvCast.start(ctx).getOrElse { _state.value = State.Error(it.message ?: "Sin Wi-Fi"); return@launch }
             val s: CastSink? = when (d.kind) {
                 CastDevice.Kind.Dlna -> dlna[d.id.removePrefix("dlna:")]?.let { DlnaSink(it) }
-                CastDevice.Kind.GoogleCast -> GoogleCast.connect(d.id.removePrefix("cast:"))?.let { GoogleCastSink(it) }
+                CastDevice.Kind.GoogleCast -> GoogleCast.connect(d.id.removePrefix("cast:"))?.let { GoogleCastSink.of(it) }
             }
             if (s == null) { _state.value = State.Error("No me pude conectar a ${d.name}. Revisa que esté encendida y en el mismo Wi-Fi."); return@launch }
             sink = s

@@ -72,6 +72,26 @@ fun DiagnosticsScreen() {
                     style = MaterialTheme.typography.bodySmall, color = T.accent, modifier = Modifier.padding(top = 8.dp))
             }
         }
+        // Último cierre o error interno guardado (para mandarlo y arreglarlo)
+        item {
+            var crash by remember { mutableStateOf(com.osbin.tumbao.CrashLog.last()) }
+            crash?.let { c ->
+                Column(Modifier.padding(16.dp).clip(RoundedCornerShape(18.dp)).background(T.card).padding(16.dp)) {
+                    Text("Último error guardado", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(6.dp))
+                    Text(c.lines().take(14).joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = T.muted,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton("Compartir", Icons.Rounded.Share) {
+                            ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
+                                .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, c), "Mandar el error"))
+                        }
+                        PillButton("Borrar") { com.osbin.tumbao.CrashLog.clear(); crash = null }
+                    }
+                }
+            }
+        }
         item {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(if (testing) "Probando…" else "Probar ahora", Icons.Rounded.PlayCircle, bg = T.accent, fg = T.onAccent) {

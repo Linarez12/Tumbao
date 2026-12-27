@@ -44,8 +44,10 @@ class TumbaoCastOptions : OptionsProvider {
 object GoogleCast {
     @Volatile private var ctx: CastContext? = null
     @Volatile var unavailable: String? = null; private set
-    private val _routes = MutableStateFlow<List<MediaRouter.RouteInfo>>(emptyList())
-    val routes: StateFlow<List<MediaRouter.RouteInfo>> = _routes
+    /** Chromecast encontrados (ya convertidos en el hilo principal: MediaRouter no deja leerlos desde otro). */
+    data class Route(val id: String, val name: String, val description: String)
+    private val _routes = MutableStateFlow<List<Route>>(emptyList())
+    val routes: StateFlow<List<Route>> = _routes
     private var router: MediaRouter? = null
     private var selector: MediaRouteSelector? = null
     private var session: CastSession? = null
@@ -102,7 +104,10 @@ object GoogleCast {
 
     private fun refresh() {
         val r = router ?: return; val sel = selector ?: return
-        _routes.value = r.routes.filter { !it.isDefault && it.isEnabled && it.matchesSelector(sel) && !it.isBluetooth }
+        _routes.value = runCatching {
+            r.routes.filter { !it.isDefault && it.isEnabled && it.matchesSelector(sel) && !it.isBluetooth }
+                .map { Route(it.id, it.name, it.description?.takeIf { d -> d.isNotBlank() } ?: "Chromecast") }
+        }.getOrDefault(emptyList())
     }
 
     /** Se conecta al Chromecast elegido y espera a que la sesión empiece. */
@@ -126,12 +131,15 @@ object GoogleCast {
 }
 
 /** Transmitir a un Chromecast / Google TV. */
-class GoogleCastSink(private val s: CastSession) : CastSink {
-    override val name: String get() = s.castDevice?.friendlyName ?: "Chromecast"
-    override val lost: Boolean get() = s in lostSessions || !s.isConnected && !s.isConnecting
+class GoogleCastSink private constructor(private val s: CastSession, override val name: String) : CastSink {
+    // Cast exige el hilo principal para casi todo: aquí no se toca la sesión, sólo se lee la marca del listener
+    override val lost: Boolean get() = synchronized(lostSessions) { s in lostSessions }
     private var current: String? = null
 
-    private suspend fun <T> main(block: () -> T): T = withContext(Dispatchers.Main) { block() }
+    private suspend fun <T> main(block: () -> T): T = withContext(Dispatchers.Main) {
+        if (!s.isConnected && !s.isConnecting) { markLost(s); error("El Chromecast se desconectó") }
+        block()
+    }
     private fun rmc() = s.remoteMediaClient ?: error("El Chromecast no respondió")
 
     override suspend fun load(item: CastItem) = main {
@@ -149,9 +157,9 @@ class GoogleCastSink(private val s: CastSession) : CastSink {
     override suspend fun play() = main { rmc().play(); Unit }
     override suspend fun pause() = main { rmc().pause(); Unit }
     override suspend fun seek(ms: Long) = main { rmc().seek(MediaSeekOptions.Builder().setPosition(ms).build()); Unit }
-    override suspend fun stop() = main { runCatching { rmc().stop() }; current = null }
+    override suspend fun stop() { runCatching { main { runCatching { rmc().stop() }; current = null } } }
 
-    override suspend fun status(): SinkStatus? = main {
+    override suspend fun status(): SinkStatus? = if (lost) null else main {
         val c = s.remoteMediaClient ?: return@main null
         val st = c.mediaStatus
         val id = c.mediaInfo?.contentId?.let { u -> Regex("/cast/audio/([A-Za-z0-9_-]{11})").find(u)?.groupValues?.get(1) }
@@ -161,6 +169,10 @@ class GoogleCastSink(private val s: CastSession) : CastSink {
 
     companion object {
         private val lostSessions = java.util.Collections.newSetFromMap(java.util.WeakHashMap<CastSession, Boolean>())
-        fun markLost(s: CastSession) { lostSessions += s }
+        fun markLost(s: CastSession) { synchronized(lostSessions) { lostSessions += s } }
+        /** Se crea en el hilo principal (ahí sí se puede preguntar el nombre). */
+        suspend fun of(s: CastSession): GoogleCastSink = withContext(Dispatchers.Main) {
+            GoogleCastSink(s, runCatching { s.castDevice?.friendlyName }.getOrNull() ?: "Chromecast")
+        }
     }
 }

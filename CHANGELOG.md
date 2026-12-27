@@ -2,6 +2,11 @@
 
 <!-- Cada versión empieza con "## X.Y.Z". GitHub usa esta sección como notas de la Release y la app las muestra al avisar. -->
 
+## 0.9.7
+
+- **Arreglado: la app se cerraba al elegir una TV para transmitir.** Google Cast exige hablarle al Chromecast desde el hilo principal de la app y Tumbao lo hacía desde uno de fondo. Ahora todo lo de Cast va por el hilo correcto, y si algo falla al transmitir sale un aviso y sigue sonando en el teléfono (ya no se cierra).
+- **Registro de errores:** si la app llega a cerrarse, el error queda guardado en Ajustes → Diagnóstico, con un botón para compartirlo.
+
 ## 0.9.6
 
 - **Transmitir a la TV como en Spotify (nuevo):** toca **Transmitir** en el reproductor y Tumbao busca solo las TVs de tu Wi-Fi. Toca la tuya y la música pasa a la TV.
