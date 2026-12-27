@@ -1,5 +1,6 @@
 package com.osbin.tumbao.data
 
+import kotlinx.coroutines.launch
 import android.content.Context
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -81,13 +82,27 @@ class YtDlp(private val ctx: Context) {
         return t.lines().lastOrNull { it.startsWith("ERROR:") }?.removePrefix("ERROR:")?.trim() ?: t.trim().take(300)
     }
 
+    private val seq = java.util.concurrent.atomic.AtomicLong()
+
+    /** Corre yt-dlp; si la corrutina se cancela (el usuario ya cambió de canción) se mata el proceso. */
+    private suspend fun ejecutarCancelable(r: YoutubeDLRequest, tag: String) = kotlinx.coroutines.coroutineScope {
+        var terminado = false
+        val vigia = this.launch {
+            try { kotlinx.coroutines.awaitCancellation() } finally { if (!terminado) runCatching { YoutubeDL.getInstance().destroyProcessById(tag) } }
+        }
+        try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { YoutubeDL.getInstance().execute(r, tag) } }
+        finally { terminado = true; vigia.cancel() }
+    }
+
     /** URL directa del mejor audio + cabeceras que pide YouTube para esa URL. */
     suspend fun audio(videoId: String, dataSaver: Boolean, quality: EffectiveQuality? = null): ResolvedAudio {
         val q = quality ?: if (dataSaver) EffectiveQuality.Low else EffectiveQuality.High
         iniciar()
         if (!listo) error((estado.value as? EstadoMotor.Falla)?.mensaje ?: "yt-dlp no está listo")
         Sesion.preparar(ctx)
-        val salida = File(ctx.cacheDir, "yt_$videoId.json").apply { delete() }
+        // nombre único: dos búsquedas de la misma canción ya no chocan por el proceso ni por el archivo
+        val tag = "audio_${videoId}_${seq.incrementAndGet()}"
+        val salida = File(ctx.cacheDir, "yt_$tag.json").apply { delete() }
         val r = YoutubeDLRequest("https://www.youtube.com/watch?v=$videoId")
         r.addOption("--simulate")
         r.addOption("-f", when (q) {
@@ -98,7 +113,9 @@ class YtDlp(private val ctx: Context) {
         r.addCommands(listOf("--print-to-file", "%()j", salida.absolutePath))
         comunes(r)
         try {
-            YoutubeDL.getInstance().execute(r, "audio_$videoId")
+            ejecutarCancelable(r, tag)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            salida.delete(); throw e
         } catch (e: Exception) {
             salida.delete()
             error(mensajeError(e))

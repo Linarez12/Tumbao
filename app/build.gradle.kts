@@ -12,8 +12,8 @@ android {
         applicationId = "com.osbin.tumbao"
         minSdk = 24
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.9.2"
+        versionCode = 18
+        versionName = "0.9.3"
     }
 
     // En GitHub Actions la llave viene del secreto TUMBAO_KEYSTORE_B64 (ver README); en tu PC, la de debug.

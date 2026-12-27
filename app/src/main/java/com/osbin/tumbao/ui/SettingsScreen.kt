@@ -259,10 +259,12 @@ fun SettingsScreen() {
             val keep by s.keepPlaying.collectAsStateWithLifecycle()
             val resume by s.resumeOnConnect.collectAsStateWithLifecycle()
             val mute by s.pauseOnMute.collectAsStateWithLifecycle()
+            val mix by s.mixWithOthers.collectAsStateWithLifecycle()
             val skipErr by s.skipOnError.collectAsStateWithLifecycle()
             val swipe by s.miniSwipe.collectAsStateWithLifecycle()
             SettingSwitch("Seguir sonando al cerrar la app", "Si lo apagas, al quitar Tumbao de recientes se detiene la música", keep) { s.setKeepPlaying(it) }
             SettingSwitch("Reanudar al conectar audífonos o bocina", "Si la música se pausó al desconectarlos", resume) { s.setResumeOnConnect(it) }
+            SettingSwitch("No pausar por otras apps", "Sigue sonando si abres TikTok, Instagram o un video. Las llamadas sí la pausan", mix) { s.setMixWithOthers(it) }
             SettingSwitch("Pausar con el volumen en 0", "Y sigue sola cuando lo subes", mute) { s.setPauseOnMute(it) }
             SettingSwitch("Si una canción no carga, pasar a la siguiente", "Si fallan 3 seguidas se detiene (seguro es el internet)", skipErr) { s.setSkipOnError(it) }
             SettingSwitch("Deslizar el mini reproductor", "A los lados para cambiar de canción", swipe) { s.setMiniSwipe(it) }

@@ -2,6 +2,11 @@
 
 <!-- Cada versión empieza con "## X.Y.Z". GitHub usa esta sección como notas de la Release y la app las muestra al avisar. -->
 
+## 0.9.3
+
+- **Cambiar rápido de canción ya no se traba:** antes, si tocabas varias canciones seguidas, una podía quedarse cargando para siempre. Ahora cada canción hace una sola búsqueda, las búsquedas abandonadas se cancelan y, si YouTube no contesta, se reintenta sola en vez de quedarse esperando.
+- **No pausar por otras apps (nuevo, activado):** la música sigue sonando aunque abras TikTok, Instagram o un video. Las llamadas sí la pausan y al colgar sigue sola. Se puede apagar en Ajustes → Reproducción.
+
 ## 0.9.2
 
 - **Video sin pantalla negra:** al poner "Video", el reproductor grande ya muestra el videoclip de una vez, sin tener que minimizar y volver a abrir.

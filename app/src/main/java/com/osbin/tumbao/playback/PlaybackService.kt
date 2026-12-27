@@ -96,16 +96,18 @@ class PlaybackService : MediaLibraryService() {
         PlayerSources.songs = sources
         PlayerSources.listen = LocalFirstDataSource.Factory(local, resolving)
 
+        val attrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(sources))
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-                /* handleAudioFocus = */ true
-            )
+            // Con "No pausar por otras apps" no se pide el foco de audio: TikTok y compañía ya no pausan la música
+            .setAudioAttributes(attrs, /* handleAudioFocus = */ !repo.library.settings.mixWithOthers.value)
             .setHandleAudioBecomingNoisy(true) // pausa al quitar audífonos
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
+        scope.launch {
+            repo.library.settings.mixWithOthers.collect { mix -> player.setAudioAttributes(attrs, !mix) }
+        }
         AudioFx.attach(player, scope)
         AudioOutput.init(this)
         AudioOutput.apply()

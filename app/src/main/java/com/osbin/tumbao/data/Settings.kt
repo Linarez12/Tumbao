@@ -182,6 +182,9 @@ class Settings(context: Context) {
     fun setResumeOnConnect(v: Boolean) = set(_resumeConnect, "resume_connect", v)
     private val _pauseMute = flag("pause_mute", false); val pauseOnMute: StateFlow<Boolean> = _pauseMute.asStateFlow()
     fun setPauseOnMute(v: Boolean) = set(_pauseMute, "pause_mute", v)
+    /** Seguir sonando aunque otra app (TikTok, Instagram…) ponga sonido. Las llamadas sí pausan. */
+    private val _mix = flag("mix_others", true); val mixWithOthers: StateFlow<Boolean> = _mix.asStateFlow()
+    fun setMixWithOthers(v: Boolean) = set(_mix, "mix_others", v)
     private val _skipErr = flag("skip_error", true); val skipOnError: StateFlow<Boolean> = _skipErr.asStateFlow()
     fun setSkipOnError(v: Boolean) = set(_skipErr, "skip_error", v)
     private val _songColor = flag("song_color", false); val songColor: StateFlow<Boolean> = _songColor.asStateFlow()

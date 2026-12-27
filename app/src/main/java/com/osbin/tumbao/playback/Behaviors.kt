@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 object Behaviors {
     private var pausedByUnplug = 0L
     private var pausedByMute = false
+    private var pausedByCall = false
 
     fun attach(ctx: Context, p: ExoPlayer, scope: CoroutineScope) {
         val s = TumbaoApp.repo.library.settings
@@ -47,6 +48,13 @@ object Behaviors {
         scope.launch {
             var zeroSince = 0L
             while (isActive) {
+                // Sin foco de audio, Android ya no pausa en llamadas: se hace aquí (normal, WhatsApp, Meet…)
+                if (s.mixWithOthers.value) {
+                    val enLlamada = am.mode == AudioManager.MODE_IN_CALL || am.mode == AudioManager.MODE_IN_COMMUNICATION ||
+                        am.mode == AudioManager.MODE_RINGTONE
+                    if (enLlamada && p.isPlaying) { pausedByCall = true; p.pause() }
+                    else if (!enLlamada && pausedByCall) { pausedByCall = false; p.play() }
+                } else pausedByCall = false
                 if (s.pauseOnMute.value) {
                     val vol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
                     if (vol == 0 && p.isPlaying) {

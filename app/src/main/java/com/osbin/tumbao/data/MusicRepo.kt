@@ -97,39 +97,50 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
      * Modo Automático: arranca NewPipe (rápido); si en 4 s no contesta, arranca también yt-dlp y gana el primero
      * que traiga audio. Si NewPipe viene fallando, se usa yt-dlp primero durante una hora.
      */
+    /** Una búsqueda de audio en curso, compartida por todos los que piden la misma canción. */
+    /**
+     * La búsqueda de audio corre aparte y el hilo de ExoPlayer sólo espera (ver [SharedFlights]):
+     * al cambiar de canción la espera se corta al instante y la caché de esa canción queda libre
+     * (antes se quedaba trabada y al volver a ella cargaba para siempre).
+     */
+    private val audioFlights = SharedFlights<ResolvedAudio>(scope, timeoutMs = 40_000, graceMs = 12_000)
+
     fun resolveAudioBlocking(id: String): ResolvedAudio {
-        val now = System.currentTimeMillis()
         val q = effectiveQuality()
-        cache["$id|$q"]?.takeIf { it.expiresAt > now }?.let { return it }
-        val motor = library.engine.value
-        val r = when {
-            motor == Engine.NewPipe -> np(id, q)
-            motor == Engine.YtDlp || id in forzarYtDlp -> kotlinx.coroutines.runBlocking { yd(id, q) }
-            now < preferYtDlpUntil -> kotlinx.coroutines.runBlocking {
-                try { yd(id, q) } catch (e: Exception) { runCatching { np(id, q) }.getOrElse { throw e } }
-            }
-            else -> race(id, q)
-        }
-        cache["$id|$q"] = r
-        return r
+        val key = "$id|$q"
+        cache[key]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it }
+        return audioFlights.getBlocking(key) { resolveNow(id, q).also { cache[key] = it } }
     }
 
-    private fun race(id: String, q: EffectiveQuality): ResolvedAudio = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+    private suspend fun resolveNow(id: String, q: EffectiveQuality): ResolvedAudio {
+        val motor = library.engine.value
+        return when {
+            motor == Engine.NewPipe -> kotlinx.coroutines.runInterruptible(Dispatchers.IO) { np(id, q) }
+            motor == Engine.YtDlp || id in forzarYtDlp -> yd(id, q)
+            System.currentTimeMillis() < preferYtDlpUntil ->
+                try { yd(id, q) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { runCatching { kotlinx.coroutines.runInterruptible(Dispatchers.IO) { np(id, q) } }.getOrElse { throw e } }
+            else -> race(id, q)
+        }
+    }
+
+    private suspend fun race(id: String, q: EffectiveQuality): ResolvedAudio = kotlinx.coroutines.coroutineScope {
         val errors = mutableListOf<String>()
         val result = kotlinx.coroutines.CompletableDeferred<ResolvedAudio>()
         var pending = 2 // NewPipe y, si hace falta, yt-dlp
         fun fail(e: Throwable, who: String) = synchronized(errors) {
+            if (e is kotlinx.coroutines.CancellationException) return@synchronized
             errors += "$who: ${e.message?.take(80)}"
             if (--pending <= 0 && !result.isCompleted) result.completeExceptionally(IllegalStateException(errors.joinToString(" · ")))
         }
-        // fuera de runBlocking: si gana yt-dlp no hay que esperar a que NewPipe termine
-        val first = scope.launch(Dispatchers.IO) { runCatching { np(id, q) }.onSuccess { result.complete(it) }.onFailure { fail(it, "NewPipe") } }
+        // fuera de este scope: si gana yt-dlp no hay que esperar a que NewPipe termine
+        val first = scope.launch { runCatching { kotlinx.coroutines.runInterruptible { np(id, q) } }.onSuccess { result.complete(it) }.onFailure { fail(it, "NewPipe") } }
         var second: Job? = null
         val starter = launch {
             // si NewPipe falla rápido o tarda más de 4 s, entra yt-dlp
             withTimeoutOrNull(4000) { while (first.isActive) delay(100) }
             if (!result.isCompleted) {
-                second = scope.launch(Dispatchers.IO) { runCatching { yd(id, q) }.onSuccess { result.complete(it); forzarYtDlp += id }.onFailure { fail(it, "yt-dlp") } }
+                second = scope.launch { runCatching { yd(id, q) }.onSuccess { result.complete(it); forzarYtDlp += id }.onFailure { fail(it, "yt-dlp") } }
             }
         }
         try { result.await() } finally { first.cancel(); starter.cancel(); second?.cancel() }
