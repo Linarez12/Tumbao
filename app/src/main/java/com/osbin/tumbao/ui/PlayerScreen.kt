@@ -644,7 +644,11 @@ private fun PlayerTools(song: com.osbin.tumbao.data.Song, onTool: (String) -> Un
             Tool(Icons.Rounded.SpeakerGroup, if (outMode == com.osbin.tumbao.playback.AudioOutput.Mode.Auto) "Dispositivo" else com.osbin.tumbao.playback.AudioOutput.label().take(12),
                 outMode != com.osbin.tumbao.playback.AudioOutput.Mode.Auto) { onTool("out") }
             val tvUrl by com.osbin.tumbao.tv.TvCast.url.collectAsStateWithLifecycle()
-            Tool(Icons.Rounded.Tv, if (tvUrl != null) "En la TV" else "TV", tvUrl != null) { onTool("tv") }
+            val cast by com.osbin.tumbao.cast.Transmitir.state.collectAsStateWithLifecycle()
+            val castOn = cast is com.osbin.tumbao.cast.Transmitir.State.Connected
+            Tool(if (castOn) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                (cast as? com.osbin.tumbao.cast.Transmitir.State.Connected)?.name?.take(11) ?: if (tvUrl != null) "En la TV" else "Transmitir",
+                castOn || tvUrl != null) { onTool("tv") }
             Tool(Icons.Rounded.Share, "Compartir", false) { shareSong(ctx, song) }
         }
     }

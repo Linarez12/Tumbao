@@ -119,7 +119,7 @@ object TvCast {
 }
 
 /** Conecta la pantalla de la TV con el reproductor y las letras de la app. */
-private object AndroidTvEngine : TvEngine {
+internal object AndroidTvEngine : TvEngine {
     private val repo get() = TumbaoApp.repo
 
     override fun hostName(): String = repo.profiles.current.value.name
@@ -154,6 +154,8 @@ private object AndroidTvEngine : TvEngine {
             "prev" -> p.seekToPrevious()
         }
     }
+
+    override fun castAudio(id: String, refresh: Boolean) = repo.castAudioBlocking(id, refresh)
 
     override suspend fun lyrics(song: Song, durationSec: Int): TvLyrics? {
         val l = repo.lyrics(song, durationSec) ?: return null

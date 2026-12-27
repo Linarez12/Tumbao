@@ -43,12 +43,16 @@ fun TvSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = T.card, dragHandle = { BottomSheetDefaults.DragHandle(color = T.card2) }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Tv, null, Modifier.size(26.dp), tint = T.accent)
+                Icon(Icons.Rounded.Cast, null, Modifier.size(26.dp), tint = T.accent)
                 Spacer(Modifier.width(10.dp))
-                Text("Ver en la TV", style = MaterialTheme.typography.titleLarge)
+                Text("Transmitir a la TV", style = MaterialTheme.typography.titleLarge)
             }
-            Text("La portada, el título y la letra sincronizada en la pantalla grande.", style = MaterialTheme.typography.bodySmall, color = T.muted)
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
+            CastDevices()
+            Spacer(Modifier.height(26.dp))
+            Text("Con la letra en pantalla", style = MaterialTheme.typography.titleMedium)
+            Text("Abre Tumbao en el navegador de la TV: portada, título y letra sincronizada.", style = MaterialTheme.typography.bodySmall, color = T.muted)
+            Spacer(Modifier.height(12.dp))
 
             val link = url
             if (link == null) {
@@ -58,7 +62,7 @@ fun TvSheet(onDismiss: () -> Unit) {
                     onClick = { TvCast.start(ctx).onFailure { error = it.message } },
                     modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = T.accent),
-                ) { Icon(Icons.Rounded.Tv, null); Spacer(Modifier.width(8.dp)); Text("Encender pantalla para TV", fontWeight = FontWeight.Bold) }
+                ) { Icon(Icons.Rounded.Language, null); Spacer(Modifier.width(8.dp)); Text("Mostrar en el navegador de la TV", fontWeight = FontWeight.Bold) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
             } else {
                 // La dirección grande, para copiarla en la TV
@@ -137,6 +141,73 @@ fun TvSheet(onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+/** TVs del mismo Wi-Fi: Chromecast / Google TV y Smart TVs con DLNA, como en Spotify o las apps de películas. */
+@Composable
+private fun CastDevices() {
+    val ctx = LocalContext.current
+    val devices by com.osbin.tumbao.cast.Transmitir.devices.collectAsStateWithLifecycle()
+    val scanning by com.osbin.tumbao.cast.Transmitir.scanning.collectAsStateWithLifecycle()
+    val state by com.osbin.tumbao.cast.Transmitir.state.collectAsStateWithLifecycle()
+    val notice by com.osbin.tumbao.cast.Transmitir.notice.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) {
+        com.osbin.tumbao.cast.Transmitir.startScan(ctx)
+        onDispose { com.osbin.tumbao.cast.Transmitir.stopScan() }
+    }
+    val st = state
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(T.card2).padding(vertical = 8.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("TVs en tu Wi-Fi", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            if (scanning) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = T.accent)
+        }
+        devices.forEach { d ->
+            val connected = (st as? com.osbin.tumbao.cast.Transmitir.State.Connected)?.name == d.name
+            val connecting = (st as? com.osbin.tumbao.cast.Transmitir.State.Connecting)?.name == d.name
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    if (connected) com.osbin.tumbao.cast.Transmitir.disconnect() else com.osbin.tumbao.cast.Transmitir.connect(ctx, d)
+                }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (connected) T.accent else T.card), Alignment.Center) {
+                    Icon(if (d.kind == com.osbin.tumbao.cast.CastDevice.Kind.GoogleCast) Icons.Rounded.Cast else Icons.Rounded.Tv, null,
+                        tint = if (connected) androidx.compose.ui.graphics.Color.White else T.text)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(d.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(
+                        when {
+                            connected -> if ((st as com.osbin.tumbao.cast.Transmitir.State.Connected).playingOnTv) "Sonando aquí · toca para desconectar" else "Conectada · cargando la canción…"
+                            connecting -> "Conectando…"
+                            d.kind == com.osbin.tumbao.cast.CastDevice.Kind.GoogleCast -> "Google Cast · ${d.detail}"
+                            else -> "DLNA · ${d.detail}"
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = if (connected) T.accent else T.muted, maxLines = 1,
+                    )
+                }
+                when {
+                    connecting -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = T.accent)
+                    connected -> Icon(Icons.Rounded.CheckCircle, null, tint = T.accent)
+                }
+            }
+        }
+        if (devices.isEmpty()) Text(
+            if (scanning) "Buscando TVs en tu Wi-Fi…" else "No encontré TVs. Revisa que la TV esté encendida y en el mismo Wi-Fi que el teléfono.",
+            style = MaterialTheme.typography.bodySmall, color = T.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        (st as? com.osbin.tumbao.cast.Transmitir.State.Error)?.let { e ->
+            Text(e.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable { com.osbin.tumbao.cast.Transmitir.clearError() })
+        }
+        notice?.let { n ->
+            Text(n, style = MaterialTheme.typography.bodySmall, color = T.muted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable { com.osbin.tumbao.cast.Transmitir.clearNotice() })
+        }
+    }
+    Text("Chromecast, Google TV y TVs con Chromecast integrado muestran la portada y el título. Las Smart TV con DLNA (Samsung, LG…) muestran lo que cada TV permita.",
+        style = MaterialTheme.typography.bodySmall, color = T.muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp))
 }
 
 @Composable

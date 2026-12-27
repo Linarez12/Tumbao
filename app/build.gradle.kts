@@ -12,8 +12,8 @@ android {
         applicationId = "com.osbin.tumbao"
         minSdk = 24
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.9.5"
+        versionCode = 21
+        versionName = "0.9.6"
     }
 
     // En GitHub Actions la llave viene del secreto TUMBAO_KEYSTORE_B64 (ver README); en tu PC, la de debug.
@@ -45,6 +45,7 @@ android {
         unitTests.all { t ->
             System.getProperty("pachanga.serve")?.let { t.systemProperty("pachanga.serve", it) }
             System.getProperty("tv.serve")?.let { t.systemProperty("tv.serve", it) }
+            System.getProperty("dlna.mock")?.let { t.systemProperty("dlna.mock", it) }
         }
     }
     // Un APK por procesador (yt-dlp trae Python nativo; universal pesaría el triple)
@@ -76,6 +77,9 @@ dependencies {
 
     val media3 = "1.6.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
+    // Transmitir a la TV: Google Cast (Chromecast / Google TV) + lista de dispositivos
+    implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
 

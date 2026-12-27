@@ -2,6 +2,15 @@
 
 <!-- Cada versión empieza con "## X.Y.Z". GitHub usa esta sección como notas de la Release y la app las muestra al avisar. -->
 
+## 0.9.6
+
+- **Transmitir a la TV como en Spotify (nuevo):** toca **Transmitir** en el reproductor y Tumbao busca solo las TVs de tu Wi-Fi. Toca la tuya y la música pasa a la TV.
+  - **Chromecast, Google TV, Android TV y TVs con Chromecast integrado** (Google Cast): la TV muestra la portada, el título y el artista.
+  - **Smart TVs con DLNA** (Samsung, LG, Sony, Hisense…): igual que las apps de películas que mandan videos a la TV.
+  - El teléfono sigue mandando: pausa, siguiente, anterior y adelantar se pasan a la TV al instante.
+  - El teléfono se calla sólo cuando la TV ya está sonando; si una canción no se puede mandar o la TV se desconecta, sigue sonando en el teléfono.
+- La opción de abrir Tumbao en el **navegador de la TV** sigue ahí, para ver la **letra sincronizada** en la pantalla grande.
+
 ## 0.9.5
 
 - **Ver en la TV (nuevo):** en el reproductor toca **TV** y escribe la dirección que aparece en el navegador de tu TV (Samsung, LG, Android TV, Fire TV o una compu, en el mismo Wi-Fi). En la pantalla grande sale la portada, el título, la barra de tiempo, lo que sigue y la **letra sincronizada** con karaoke palabra por palabra, traducción y pronunciación.

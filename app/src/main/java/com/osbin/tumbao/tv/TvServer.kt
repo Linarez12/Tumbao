@@ -22,6 +22,8 @@ interface TvEngine {
     fun control(action: String)
     /** Letra lista para la TV (puede tardar: se pide en segundo plano). */
     suspend fun lyrics(song: Song, durationSec: Int): TvLyrics?
+    /** Enlace directo del audio para la TV (bloqueante). */
+    fun castAudio(id: String, refresh: Boolean): com.osbin.tumbao.data.ResolvedAudio = error("Sin audio para la TV")
 }
 
 data class TvLyrics(
@@ -94,6 +96,8 @@ class TvServer(
                     .put("next", JSONArray().apply { engine.upcoming(3).forEach { put(songJson(it)) } }))
             }
 
+            path.startsWith("/cast/audio/") -> castAudio(s, path.removePrefix("/cast/audio/").substringBefore("."))
+
             path == "/api/tv/lyrics" -> {
                 val id = s.parms["id"].orEmpty()
                 val l = lyricsCache[id]
@@ -117,6 +121,49 @@ class TvServer(
 
             else -> json(Response.Status.NOT_FOUND, JSONObject().put("ok", false).put("error", "No encontrado"))
         }
+    }
+
+    private val http = okhttp3.OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()
+
+    /**
+     * El audio para el Chromecast / la TV con DLNA: el teléfono lo pide a YouTube y se lo pasa a la TV tal cual,
+     * con soporte de "Range" (la TV pide trozos y puede adelantar). Si el enlace venció, se pide otro una vez.
+     */
+    private fun castAudio(s: IHTTPSession, id: String): Response {
+        if (!id.matches(ID)) return json(Response.Status.BAD_REQUEST, JSONObject().put("ok", false))
+        val range = s.headers["range"]
+        var lastCode = 0
+        for (refresh in listOf(false, true)) {
+            val a = runCatching { engine.castAudio(id, refresh) }.getOrElse {
+                return json(Response.Status.SERVICE_UNAVAILABLE, JSONObject().put("ok", false).put("error", it.message))
+            }
+            val req = okhttp3.Request.Builder().url(a.url).apply {
+                a.headers.forEach { (k, v) -> header(k, v) }
+                if (range != null) header("Range", range)
+                if (s.method == Method.HEAD) head()
+            }.build()
+            val r = runCatching { http.newCall(req).execute() }.getOrNull() ?: continue
+            lastCode = r.code
+            if (r.code == 403 || r.code == 410 || r.code >= 500) { r.close(); continue }
+            val status = if (r.code == 206) Response.Status.PARTIAL_CONTENT else if (r.isSuccessful) Response.Status.OK
+                else { r.close(); return json(Response.Status.lookup(r.code) ?: Response.Status.BAD_REQUEST, JSONObject().put("ok", false)) }
+            val len = r.header("Content-Length")?.toLongOrNull() ?: -1
+            val mime = a.mime.ifBlank { r.header("Content-Type") ?: "audio/mp4" }
+            val body = r.body
+            val resp = if (s.method == Method.HEAD || body == null) { r.close(); newFixedLengthResponse(status, mime, "") }
+                else if (len >= 0) newFixedLengthResponse(status, mime, body.byteStream(), len)
+                else newChunkedResponse(status, mime, body.byteStream())
+            r.header("Content-Range")?.let { resp.addHeader("Content-Range", it) }
+            if (s.method == Method.HEAD && len >= 0) resp.addHeader("Content-Length", len.toString())
+            resp.addHeader("Accept-Ranges", "bytes")
+            // Lo que piden las TVs con DLNA (Samsung, LG…) para dejar adelantar
+            resp.addHeader("contentFeatures.dlna.org", "DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000")
+            resp.addHeader("transferMode.dlna.org", "Streaming")
+            resp.addHeader("Access-Control-Allow-Origin", "*")
+            return resp
+        }
+        return json(Response.Status.SERVICE_UNAVAILABLE, JSONObject().put("ok", false).put("error", "YouTube respondió $lastCode"))
     }
 
     private fun ensureLyrics(n: NowPlaying) {

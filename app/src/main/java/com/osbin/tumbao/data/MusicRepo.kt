@@ -164,6 +164,20 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
      */
     private val audioFlights = SharedFlights<ResolvedAudio>(scope, timeoutMs = 40_000, graceMs = 12_000)
 
+    // ---------- Audio para la TV (Chromecast / DLNA): AAC en m4a, lo que cualquier TV reproduce ----------
+    private val castFlights = SharedFlights<ResolvedAudio>(scope, timeoutMs = 40_000, graceMs = 20_000)
+    private val castCache = java.util.concurrent.ConcurrentHashMap<String, ResolvedAudio>()
+
+    fun castAudioBlocking(id: String, refresh: Boolean = false): ResolvedAudio {
+        if (refresh) castCache.remove(id)
+        castCache[id]?.takeIf { it.expiresAt - System.currentTimeMillis() > 10 * 60_000 }?.let { return it }
+        return castFlights.getBlocking("cast|$id") {
+            (try { kotlinx.coroutines.runInterruptible(Dispatchers.IO) { resolver.resolve(id, preferM4a = true, quality = EffectiveQuality.High) } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { resolveNow(id, EffectiveQuality.High) }).also { castCache[id] = it }
+        }
+    }
+
     fun resolveAudioBlocking(id: String): ResolvedAudio {
         val q = effectiveQuality()
         val key = "$id|$q"
