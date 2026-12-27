@@ -22,7 +22,7 @@ import kotlin.random.Random
 
 /** Ejecuta en el hilo principal (ExoPlayer sólo se toca desde ahí) y espera el resultado. */
 private val main = Handler(Looper.getMainLooper())
-private fun <T> onMain(block: () -> T): T {
+internal fun <T> onMain(block: () -> T): T {
     if (Looper.myLooper() == Looper.getMainLooper()) return block()
     val latch = CountDownLatch(1)
     var r: Result<T>? = null

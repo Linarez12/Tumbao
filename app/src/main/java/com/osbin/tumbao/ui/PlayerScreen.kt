@@ -175,6 +175,7 @@ private fun PlayerContent(player: PlayerConnection, onClose: () -> Unit) {
         "speed" -> SpeedSheet { tool = null }
         "eq" -> EqualizerSheet { tool = null }
         "out" -> AudioOutputSheet { tool = null }
+        "tv" -> TvSheet { tool = null }
     }
 
     // Arrastrar hacia abajo para cerrar
@@ -626,7 +627,7 @@ private fun PlayerTools(song: com.osbin.tumbao.data.Song, onTool: (String) -> Un
     LaunchedEffect(timer, skipped) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
     @Composable
     fun Tool(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
-        Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, label, Modifier.size(22.dp), tint = if (on) White else White.copy(alpha = 0.55f))
             Text(label, fontSize = 10.sp, color = if (on) White else White.copy(alpha = 0.55f), maxLines = 1)
@@ -642,6 +643,8 @@ private fun PlayerTools(song: com.osbin.tumbao.data.Song, onTool: (String) -> Un
             val outMode by com.osbin.tumbao.playback.AudioOutput.mode.collectAsStateWithLifecycle()
             Tool(Icons.Rounded.SpeakerGroup, if (outMode == com.osbin.tumbao.playback.AudioOutput.Mode.Auto) "Dispositivo" else com.osbin.tumbao.playback.AudioOutput.label().take(12),
                 outMode != com.osbin.tumbao.playback.AudioOutput.Mode.Auto) { onTool("out") }
+            val tvUrl by com.osbin.tumbao.tv.TvCast.url.collectAsStateWithLifecycle()
+            Tool(Icons.Rounded.Tv, if (tvUrl != null) "En la TV" else "TV", tvUrl != null) { onTool("tv") }
             Tool(Icons.Rounded.Share, "Compartir", false) { shareSong(ctx, song) }
         }
     }

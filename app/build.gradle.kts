@@ -12,8 +12,8 @@ android {
         applicationId = "com.osbin.tumbao"
         minSdk = 24
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.9.4"
+        versionCode = 20
+        versionName = "0.9.5"
     }
 
     // En GitHub Actions la llave viene del secreto TUMBAO_KEYSTORE_B64 (ver README); en tu PC, la de debug.
@@ -42,7 +42,10 @@ android {
     }
     buildFeatures { compose = true }
     testOptions {
-        unitTests.all { t -> System.getProperty("pachanga.serve")?.let { t.systemProperty("pachanga.serve", it) } }
+        unitTests.all { t ->
+            System.getProperty("pachanga.serve")?.let { t.systemProperty("pachanga.serve", it) }
+            System.getProperty("tv.serve")?.let { t.systemProperty("tv.serve", it) }
+        }
     }
     // Un APK por procesador (yt-dlp trae Python nativo; universal pesaría el triple)
     splits {

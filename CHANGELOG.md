@@ -2,6 +2,13 @@
 
 <!-- Cada versión empieza con "## X.Y.Z". GitHub usa esta sección como notas de la Release y la app las muestra al avisar. -->
 
+## 0.9.5
+
+- **Ver en la TV (nuevo):** en el reproductor toca **TV** y escribe la dirección que aparece en el navegador de tu TV (Samsung, LG, Android TV, Fire TV o una compu, en el mismo Wi-Fi). En la pantalla grande sale la portada, el título, la barra de tiempo, lo que sigue y la **letra sincronizada** con karaoke palabra por palabra, traducción y pronunciación.
+  - **¿Dónde suena?** En el teléfono (la TV sólo muestra), en la TV o en los dos. El teléfono sólo se calla cuando la TV ya está sonando; si una canción no se puede poner en la TV, sigue sonando en el teléfono.
+  - **Control de la TV:** OK pausa, ◀ ▶ cambian de canción (se puede apagar).
+  - Se adapta a TVs Full HD, 720p y a pantallas en vertical.
+
 ## 0.9.4
 
 - **Canciones que se quedaban cargando, arreglado de raíz:** al cambiar rápido de canción, cada búsqueda cancelada contaba como "NewPipe falló" y, tras 3, la app mandaba todo a yt-dlp (lento en el celular) durante una hora. Ya no cuenta las cancelaciones, y aunque NewPipe falle de verdad, NewPipe y yt-dlp buscan a la vez y gana el primero.

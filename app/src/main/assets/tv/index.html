@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbao en la TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#FF5C8A;--peach:#FFB38A;--gold:#FFC53D;--cream:#FFF6F0;--muted:rgba(255,246,240,.62)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#120c17;color:var(--cream);font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;cursor:none}
+.h{font-family:'Bricolage Grotesque',Inter,Arial,sans-serif;letter-spacing:-.02em}
+.bg{position:fixed;inset:-8%;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5) brightness(.5);transform:scale(1.15);opacity:0;transition:opacity 1.4s ease}
+.bg.on{opacity:1}
+.shade{position:fixed;inset:0;background:radial-gradient(120% 90% at 30% 40%,rgba(18,12,23,.15),rgba(18,12,23,.72) 70%),linear-gradient(180deg,rgba(18,12,23,.35),rgba(18,12,23,.1) 30%,rgba(18,12,23,.55))}
+#app{position:fixed;inset:0;padding:5vh 5.5vw 6vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:1.4vh;height:6vh;flex:none}
+header img{height:5vh}
+header .brand{font-size:3vh;font-weight:800}
+header .who{font-size:2vh;color:var(--muted);margin-left:1vh}
+header .clock{margin-left:auto;font-size:3vh;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+main{flex:1;display:grid;grid-template-columns:38% 1fr;gap:5vw;align-items:center;min-height:0}
+.left{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.cover{width:min(46vh,30vw);aspect-ratio:1;border-radius:2.4vh;background:#2a1f33 center/cover;box-shadow:0 4vh 9vh -2vh rgba(0,0,0,.75);transition:transform .6s cubic-bezier(.2,.8,.2,1),width .8s ease}
+.cover.change{transform:scale(.94);opacity:.6}
+.title{font-size:5.2vh;font-weight:800;line-height:1.05;margin-top:4vh;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.artist{font-size:2.9vh;color:var(--muted);margin-top:1.2vh;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{margin-top:3.6vh;height:.7vh;border-radius:1vh;background:rgba(255,246,240,.18);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:1vh;background:linear-gradient(90deg,var(--pink),var(--peach))}
+.times{display:flex;justify-content:space-between;margin-top:1.2vh;font-size:2vh;color:var(--muted);font-variant-numeric:tabular-nums}
+.times .state{color:var(--cream);font-weight:700}
+.next{margin-top:3.6vh;display:flex;align-items:center;gap:1.4vh;min-height:6vh}
+.next .lbl{font-size:1.8vh;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--peach);flex:none}
+.next .mini{width:5.6vh;height:5.6vh;border-radius:1vh;background:#2a1f33 center/cover;flex:none}
+.next .nm{min-width:0}
+.next .nm b{display:block;font-size:2.2vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next .nm span{display:block;font-size:1.8vh;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Letra */
+.right{position:relative;height:100%;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 78%,transparent 100%)}
+#lyr{position:absolute;left:0;right:0;top:0;transition:transform .7s cubic-bezier(.25,.8,.25,1);will-change:transform}
+.ln{font-family:'Bricolage Grotesque',Inter,Arial,sans-serif;font-weight:800;font-size:5vh;line-height:1.18;padding:1.3vh 0;color:rgba(255,246,240,.42);transform-origin:left center;transform:scale(.9);transition:color .45s,transform .55s cubic-bezier(.2,.8,.2,1),opacity .45s,text-shadow .45s}
+.ln.past{color:rgba(255,246,240,.22)}
+.ln.on{color:var(--cream);transform:scale(1);text-shadow:0 0 3vh rgba(255,246,240,.35)}
+.ln .tr,.ln .rom{display:block;font-family:Inter,Arial,sans-serif;font-weight:600;font-size:2.6vh;line-height:1.3;margin-top:.6vh;color:rgba(255,179,138,.55);transition:color .45s}
+.ln .rom{color:rgba(255,246,240,.45);font-style:italic}
+.ln.on .tr{color:var(--peach)}
+.ln.on .rom{color:rgba(255,246,240,.8)}
+.ln .wd{background:linear-gradient(90deg,var(--cream) 0 var(--p,0%),rgba(255,246,240,.42) var(--p,0%) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ln.on.kar{text-shadow:none}
+.ln.gap{font-size:4vh;letter-spacing:.4em}
+.ln.gap.on{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
+#plain{position:absolute;left:0;right:0;top:0;padding:14vh 0 30vh;white-space:pre-line;font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:700;font-size:3.6vh;line-height:1.5;color:rgba(255,246,240,.8);transition:transform 1s linear}
+.msg{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:1.6vh}
+.msg b{font-size:4.4vh;font-family:'Bricolage Grotesque',Inter,sans-serif}
+.msg span{font-size:2.4vh;color:var(--muted)}
+.dots i{display:inline-block;width:1.4vh;height:1.4vh;margin-right:1vh;border-radius:50%;background:var(--peach);animation:breathe 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+
+/* Sin letra: portada grande al centro */
+body.solo main{grid-template-columns:1fr}
+body.solo .right{display:none}
+body.solo .left{align-items:center;text-align:center}
+body.solo .cover{width:min(46vh,34vw)}
+body.solo .title{margin-top:3vh}
+body.solo .next{justify-content:center}
+body.solo .bar,body.solo .times{width:min(80vh,60vw)}
+
+/* Espera */
+#idle{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center}
+body.idle #idle{display:flex}
+body.idle #app main{visibility:hidden}
+#idle img{width:24vh;animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 3vh 4vh rgba(255,92,138,.35))}
+#idle b{font-size:5.4vh}
+#idle span{font-size:2.6vh;color:var(--muted)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2vh) rotate(4deg)}}
+.grad{background:linear-gradient(100deg,var(--pink),var(--peach) 55%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Avisos */
+#toast{position:fixed;left:50%;top:5vh;transform:translate(-50%,-3vh);opacity:0;transition:.4s;background:rgba(30,21,38,.88);border:1px solid rgba(255,246,240,.14);padding:1.6vh 3vh;border-radius:99px;font-size:2.3vh;font-weight:600;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#help{position:fixed;right:5.5vw;bottom:5vh;display:flex;gap:2.4vh;font-size:1.9vh;color:var(--muted);opacity:0;transition:opacity .6s}
+#help.on{opacity:1}
+#help kbd{font-family:inherit;font-weight:700;color:var(--cream);background:rgba(255,246,240,.14);padding:.3vh 1vh;border-radius:.8vh;margin-right:.6vh}
+#lost{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2vh;background:rgba(18,12,23,.82);text-align:center}
+#lost.on{display:flex}
+#lost b{font-size:4.4vh}
+#lost span{font-size:2.4vh;color:var(--muted)}
+
+/* Sonido en la TV */
+#sound{position:fixed;right:5.5vw;top:12vh;width:26vh;display:none;flex-direction:column;gap:1vh;align-items:flex-end}
+#sound.on{display:flex}
+body.snd .right{margin-right:30vh}
+#sound.blocked #ytWrap{display:none}
+#ytWrap{width:26vh;height:14.6vh;border-radius:1.6vh;overflow:hidden;box-shadow:0 2vh 5vh -1vh rgba(0,0,0,.7);background:#000}
+#ytWrap iframe{width:100%;height:100%;border:0;display:block}
+#sound .tag{font-size:1.7vh;font-weight:700;background:rgba(30,21,38,.85);padding:.6vh 1.4vh;border-radius:99px}
+#unlock{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2.2vh;background:rgba(18,12,23,.78);text-align:center}
+#unlock.on{display:flex}
+#unlock .big{font-size:12vh}
+#unlock b{font-size:4.6vh}
+#unlock span{font-size:2.4vh;color:var(--muted)}
+#unlock .ok{margin-top:1vh;font-size:2.6vh;font-weight:800;background:var(--pink);color:#fff;padding:1.6vh 4vh;border-radius:99px}
+
+/* Celular o tablet en vertical */
+@media (max-aspect-ratio:1/1){
+  #app{padding:4vh 6vw}
+  main{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:3vh}
+  .left{flex-direction:row;align-items:center;gap:3vw;flex-wrap:wrap}
+  .cover{width:22vw}
+  .title{font-size:3.4vh;margin-top:0;flex:1}
+  .left>div:nth-child(2){flex:1 1 50%}
+  .bar,.times{flex:0 0 100%}
+  .bar{margin-top:2vh}
+  .ln{font-size:3.4vh}
+  .next{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="idle">
+<div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="shade"></div>
+
+<div id="app">
+  <header>
+    <img src="%%TUMBI%%" alt="">
+    <span class="brand h">Tum<span class="grad">bao</span></span>
+    <span class="who" id="who"></span>
+    <span class="clock" id="clock"></span>
+  </header>
+  <main>
+    <section class="left">
+      <div class="cover" id="cover"></div>
+      <div style="min-width:0">
+        <h1 class="title h" id="title"></h1>
+        <div class="artist" id="artist"></div>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="times"><span id="pos">0:00</span><span class="state" id="st"></span><span id="dur">0:00</span></div>
+      <div class="next" id="next"></div>
+    </section>
+    <section class="right" id="right">
+      <div id="lyr"></div>
+      <div id="plain"></div>
+      <div class="msg" id="msg"></div>
+    </section>
+  </main>
+</div>
+
+<div id="idle">
+  <img src="%%TUMBI%%" alt="Tumbi">
+  <b class="h">Pon una canción en <span class="grad">Tumbao</span></b>
+  <span id="idleSub">Aquí aparecerá con su portada y su letra</span>
+</div>
+
+<div id="sound"><div id="ytWrap"><div id="yt"></div></div><span class="tag" id="soundTag">🔊 Sonando en la TV</span></div>
+<div id="unlock"><div class="big">🔊</div><b class="h">Activa el sonido de la TV</b><span>Tu TV pide permiso antes de reproducir sonido</span><div class="ok">Presiona OK</div></div>
+<div id="lost"><b class="h">Se perdió la conexión con el teléfono</b><span>Revisa que Tumbao siga abierto y en el mismo Wi-Fi · reintentando…</span></div>
+<div id="help"><span><kbd>OK</kbd>Pausa</span><span><kbd>◀</kbd><kbd>▶</kbd>Cambiar canción</span></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fmt = (ms) => { ms = Math.max(0, ms | 0); const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let st = null;            // último estado del teléfono
+  let base = { pos: 0, at: 0, playing: false, dur: 0 };   // para calcular la posición entre consultas
+  let songId = null, lyrics = null, lyrId = null, lines = [], active = -2;
+  let fails = 0, bgFlip = false;
+
+  // ---------- Reloj ----------
+  const tick = () => { const d = new Date(); $('clock').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  tick(); setInterval(tick, 10000);
+
+  // ---------- Avisos ----------
+  let toastT = 0;
+  function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 3200); }
+  let helpT = 0;
+  function help() { if (!st || !st.canControl) return; $('help').classList.add('on'); clearTimeout(helpT); helpT = setTimeout(() => $('help').classList.remove('on'), 5000); }
+
+  // ---------- Posición estimada ----------
+  function position() {
+    if (!base.playing) return base.pos;
+    return Math.min(base.dur || Infinity, base.pos + (performance.now() - base.at));
+  }
+
+  // ---------- Consulta al teléfono ----------
+  async function poll() {
+    const t0 = performance.now();
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 2500);
+    try {
+      const r = await fetch('/api/tv?a=' + encodeURIComponent(audioReport()), { cache: 'no-store', signal: ctrl.signal });
+      const s = await r.json();
+      const rtt = performance.now() - t0;
+      fails = 0; $('lost').classList.remove('on');
+      apply(s, t0 + rtt / 2);
+    } catch (e) {
+      if (++fails >= 4) $('lost').classList.add('on');
+    } finally { clearTimeout(to); setTimeout(poll, 700); }
+  }
+
+  function apply(s, sampledAt) {
+    st = s;
+    $('who').textContent = s.host ? '· desde el teléfono de ' + s.host : '';
+    const n = s.now;
+    document.body.classList.toggle('idle', !n);
+    if (!n) { songId = null; syncSound(); return; }
+    // posición: sólo se corrige si se fue más de 250 ms, para que la barra no tiemble
+    const est = position();
+    const fresh = n.positionMs + (n.playing ? performance.now() - sampledAt : 0);
+    if (n.id !== songId || Math.abs(est - fresh) > 250 || n.playing !== base.playing)
+      base = { pos: fresh, at: performance.now(), playing: n.playing, dur: n.durationMs };
+    base.dur = n.durationMs;
+    if (n.id !== songId) changeSong(n);
+    $('st').textContent = n.playing ? '' : '❚❚ En pausa';
+    renderNext(s.next || []);
+    if (lyrId !== n.id) loadLyrics(n.id);
+    syncSound();
+  }
+
+  function changeSong(n) {
+    songId = n.id; lyrics = null; lyrId = null; lines = []; active = -2;
+    $('title').textContent = n.title; $('artist').textContent = n.artist;
+    const c = $('cover'); c.classList.add('change');
+    const img = new Image();
+    img.onload = () => { c.style.backgroundImage = `url("${n.artwork}")`; c.classList.remove('change'); setBg(n.artwork); };
+    img.onerror = () => { c.style.backgroundImage = `url("${n.thumb}")`; c.classList.remove('change'); setBg(n.thumb); };
+    img.src = n.artwork;
+    $('lyr').innerHTML = ''; $('plain').textContent = '';
+    $('msg').innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span>Buscando la letra…</span>';
+    document.body.classList.remove('solo');
+  }
+
+  function setBg(url) {
+    bgFlip = !bgFlip;
+    const on = bgFlip ? $('bgA') : $('bgB'), off = bgFlip ? $('bgB') : $('bgA');
+    on.style.backgroundImage = `url("${url}")`; on.classList.add('on'); off.classList.remove('on');
+  }
+
+  function renderNext(next) {
+    const x = next[0];
+    $('next').innerHTML = x ? `<span class="lbl">Sigue</span><div class="mini" style="background-image:url('${esc(x.thumb)}')"></div>
+      <div class="nm"><b>${esc(x.title)}</b><span>${esc(x.artist)}</span></div>` : '';
+  }
+
+  // ---------- Letra ----------
+  async function loadLyrics(id) {
+    lyrId = id;
+    try {
+      const r = await fetch('/api/tv/lyrics?id=' + encodeURIComponent(id), { cache: 'no-store' });
+      const l = await r.json();
+      if (songId !== id) return;
+      if (l.status !== 'ready') { setTimeout(() => { if (songId === id) lyrId = null; }, 900); return; }
+      lyrics = l; buildLyrics(l);
+    } catch (e) { setTimeout(() => { if (songId === id) lyrId = null; }, 1500); }
+  }
+
+  function buildLyrics(l) {
+    $('msg').innerHTML = ''; $('lyr').innerHTML = ''; $('plain').textContent = '';
+    if (l.kind === 'none') { document.body.classList.add('solo'); return; }
+    document.body.classList.remove('solo');
+    if (l.kind === 'plain') { $('plain').textContent = l.plain; return; }
+    lines = l.lines;
+    $('lyr').innerHTML = lines.map((x, i) => {
+      if (!x.text || !x.text.trim()) return `<div class="ln gap" data-i="${i}">♪ ♪ ♪</div>`;
+      const body = x.w && x.w.length ? x.w.map((w, j) => `<span class="wd" data-j="${j}">${esc(w.x)}</span>`).join('') : esc(x.text);
+      return `<div class="ln${x.w && x.w.length ? ' kar' : ''}" data-i="${i}">${body}${x.rom ? `<span class="rom">${esc(x.rom)}</span>` : ''}${x.tr ? `<span class="tr">${esc(x.tr)}</span>` : ''}</div>`;
+    }).join('');
+    active = -2;
+  }
+
+  function lineAt(ms) {
+    let lo = 0, hi = lines.length - 1, ans = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].t <= ms) { ans = m; lo = m + 1; } else hi = m - 1; }
+    return ans;
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!st || !st.now) return;
+    const pos = position(), dur = base.dur || 0;
+    $('bar').style.width = dur ? Math.min(100, pos / dur * 100) + '%' : '0';
+    $('pos').textContent = fmt(pos); $('dur').textContent = fmt(dur);
+    if (!lyrics) return;
+    if (lyrics.kind === 'plain') {
+      const box = $('right'), p = $('plain');
+      const max = Math.max(0, p.scrollHeight - box.clientHeight);
+      p.style.transform = `translateY(${-(dur ? pos / dur : 0) * max}px)`;
+      return;
+    }
+    if (lyrics.kind !== 'synced' || !lines.length) return;
+    const i = lineAt(pos + 180);
+    const els = $('lyr').children;
+    if (i !== active) {
+      for (let k = 0; k < els.length; k++) {
+        els[k].classList.toggle('on', k === i);
+        els[k].classList.toggle('past', k < i);
+      }
+      const target = els[Math.max(0, i)];
+      if (target) {
+        const box = $('right').clientHeight;
+        $('lyr').style.transform = `translateY(${box * .38 - target.offsetTop - target.offsetHeight / 2}px)`;
+      }
+      active = i;
+    }
+    // karaoke por palabra
+    const cur = lines[i];
+    if (cur && cur.w && cur.w.length && els[i]) {
+      const ws = els[i].querySelectorAll('.wd'), nextT = (lines[i + 1] && lines[i + 1].t) || (cur.t + 5000);
+      for (let j = 0; j < ws.length; j++) {
+        const a = cur.w[j].t, b = (cur.w[j + 1] && cur.w[j + 1].t) || nextT;
+        const p = pos < a ? 0 : pos >= b ? 100 : (pos - a) / Math.max(1, b - a) * 100;
+        ws[j].style.setProperty('--p', p.toFixed(1) + '%');
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+
+  // ---------- Sonido en la TV (reproductor oficial de YouTube) ----------
+  let yt = null, ytReady = false, ytVideo = null, lastSeek = 0, unlocked = false, loadingYT = false;
+  function audioReport() {
+    if (!yt || !ytReady || !unlocked || !ytVideo) return '';
+    try { return yt.getPlayerState() === 1 && !yt.isMuted() ? ytVideo : ''; } catch (e) { return ''; }
+  }
+  function loadYT() {
+    return new Promise((res) => {
+      if (window.YT && YT.Player) return res();
+      window.onYouTubeIframeAPIReady = res;
+      const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(t);
+    });
+  }
+  async function ensureYT() {
+    if (yt || loadingYT) return; loadingYT = true;
+    await loadYT();
+    const n = st && st.now;
+    yt = new YT.Player('yt', {
+      videoId: n ? n.id : '',
+      playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, start: Math.floor(position() / 1000) },
+      events: {
+        onReady: () => { ytReady = true; ytVideo = n ? n.id : null; if (unlocked) yt.unMute(); syncSound(); },
+        onError: (e) => {
+          if ([101, 150, 153, 100].includes(e.data) && ytVideo) {
+            fetch('/api/tv/report', { method: 'POST', body: JSON.stringify({ id: ytVideo, blocked: true }) }).catch(() => {});
+            toast('Esta canción no se puede poner en la TV: suena en el teléfono');
+          }
+        },
+      },
+    });
+  }
+  function stopYT() {
+    if (!yt) return;
+    try { yt.destroy(); } catch (e) {}
+    yt = null; ytReady = false; ytVideo = null; loadingYT = false;
+    $('ytWrap').innerHTML = '<div id="yt"></div>';
+  }
+  function syncSound() {
+    const want = !!(st && st.audioOnTv && st.now);
+    $('sound').classList.toggle('on', want);
+    document.body.classList.toggle('snd', want);
+    $('unlock').classList.toggle('on', want && !unlocked);
+    if (!want) { if (st && !st.audioOnTv) stopYT(); else if (yt && ytReady) yt.pauseVideo(); return; }
+    ensureYT();
+    if (!yt || !ytReady) return;
+    const n = st.now, pos = position();
+    $('sound').classList.toggle('blocked', !!n.blocked);
+    if (n.blocked) { $('soundTag').textContent = '📱 Esta suena en el teléfono'; if (ytVideo === n.id) yt.pauseVideo(); return; }
+    $('soundTag').textContent = unlocked ? '🔊 Sonando en la TV' : '🔇 Sonido sin activar';
+    if (ytVideo !== n.id) { ytVideo = n.id; yt.loadVideoById(n.id, pos / 1000); lastSeek = performance.now(); return; }
+    const mine = (yt.getCurrentTime() || 0) * 1000;
+    if (performance.now() - lastSeek > 3000 && Math.abs(mine - pos) > 900) { yt.seekTo((pos + 250) / 1000, true); lastSeek = performance.now(); }
+    const s = yt.getPlayerState();
+    if (n.playing && s !== 1 && s !== 3) yt.playVideo(); else if (!n.playing && s === 1) yt.pauseVideo();
+  }
+  function unlock() {
+    if (unlocked) return false;
+    unlocked = true; $('unlock').classList.remove('on');
+    try { if (yt && ytReady) { yt.unMute(); yt.setVolume(100); yt.playVideo(); } } catch (e) {}
+    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+    syncSound();
+    return true;
+  }
+
+  // ---------- Control remoto de la TV ----------
+  async function control(action) {
+    if (!st || !st.canControl) { toast('El control desde la TV está apagado en el teléfono'); return; }
+    try {
+      const r = await fetch('/api/tv/control', { method: 'POST', body: JSON.stringify({ action }) });
+      if (!r.ok) throw 0;
+      if (action === 'toggle') { base = { ...base, pos: position(), at: performance.now(), playing: !base.playing }; toast(base.playing ? '▶ Sigue sonando' : '❚❚ En pausa'); }
+      if (action === 'next') toast('⏭ Siguiente');
+      if (action === 'prev') toast('⏮ Anterior');
+    } catch (e) { toast('No se pudo: revisa el teléfono'); }
+  }
+  document.addEventListener('keydown', (e) => {
+    const k = e.key;
+    help();
+    if (st && st.audioOnTv && !unlocked && (k === 'Enter' || k === ' ' || k === 'Accept' || k === 'MediaPlayPause')) { e.preventDefault(); unlock(); return; }
+    if (k === 'Enter' || k === ' ' || k === 'MediaPlayPause' || k === 'Accept') { e.preventDefault(); control('toggle'); }
+    else if (k === 'ArrowRight' || k === 'MediaTrackNext' || k === 'MediaFastForward') { e.preventDefault(); control('next'); }
+    else if (k === 'ArrowLeft' || k === 'MediaTrackPrevious' || k === 'MediaRewind') { e.preventDefault(); control('prev'); }
+    else if (k === 'MediaPlay') control('play');
+    else if (k === 'MediaPause') control('pause');
+  });
+  document.addEventListener('click', () => { if (st && st.audioOnTv && !unlocked) unlock(); else help(); });
+  document.addEventListener('mousemove', () => { document.body.style.cursor = 'default'; clearTimeout(window.__c); window.__c = setTimeout(() => document.body.style.cursor = 'none', 2500); });
+
+  setTimeout(help, 1500);
+  poll();
+})();
+</script>
+</body>
+</html>

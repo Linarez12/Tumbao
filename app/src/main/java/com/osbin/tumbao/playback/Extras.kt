@@ -176,7 +176,9 @@ object Volume {
     @Volatile var base = 1f; set(v) { field = v.coerceIn(0f, 1f); apply() }
     @Volatile var fade = 1f; set(v) { field = v.coerceIn(0f, 1f); apply() }
     @Volatile var sleep = 1f; set(v) { field = v.coerceIn(0f, 1f); apply() }
-    fun apply() { AudioFx.player?.volume = base * fade * sleep }
+    /** 0 cuando la música está sonando en la TV y no debe sonar también en el teléfono. */
+    @Volatile var tv = 1f; set(v) { field = v.coerceIn(0f, 1f); apply() }
+    fun apply() { AudioFx.player?.volume = base * fade * sleep * tv }
 }
 
 /**

@@ -37,6 +37,7 @@
 | 🎤 **Letras** | Sincronizadas con karaoke y brillo, traducción con un toque y pronunciación línea por línea. Compártelas como imagen. |
 | 🎬 **Canción o video** | El videoclip oficial sincronizado con la canción original (el audio no cambia). Al minimizar sigue en pequeño. |
 | 🎉 **Pachanga** | Como la Jam de Spotify: tus amigos escanean un QR y agregan canciones, desde la app o el navegador. Funciona en el mismo Wi-Fi o por internet con un código de 6 letras, y puede sonar en el teléfono de cada uno. |
+| 📺 **Ver en la TV** | La portada y la letra sincronizada en la pantalla grande, desde el navegador de tu TV. El sonido puede salir del teléfono, de la TV o de los dos. |
 | 📥 **Importar playlists** | Desde Spotify, Apple Music, Deezer, YouTube Music o un CSV. |
 | 🌈 **Personalización** | Claro, oscuro, negro puro, Material You, color de la canción, fondo de video, perfiles con foto. |
 | 🎛️ **Sonido** | Ecualizador con presets, graves, nivelar volumen, velocidad y tono, saltar silencios, transición suave y SponsorBlock. |
