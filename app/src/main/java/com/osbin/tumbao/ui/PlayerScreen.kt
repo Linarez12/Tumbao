@@ -285,6 +285,7 @@ private fun PlayerContent(player: PlayerConnection, onClose: () -> Unit) {
                 }
             }
 
+            if (s.isBuffering) LoadingHint(player, song.id)
             PlayerTools(song, onTool = { tool = it })
 
             // Pestaña inferior tipo Mochy: abre letra / cola
@@ -643,5 +644,23 @@ private fun PlayerTools(song: com.osbin.tumbao.data.Song, onTool: (String) -> Un
                 outMode != com.osbin.tumbao.playback.AudioOutput.Mode.Auto) { onTool("out") }
             Tool(Icons.Rounded.Share, "Compartir", false) { shareSong(ctx, song) }
         }
+    }
+}
+
+/** Bajo los controles, mientras carga: qué se está haciendo y, si tarda, un botón para reintentar. */
+@Composable
+private fun LoadingHint(player: com.osbin.tumbao.playback.PlayerConnection, songId: String) {
+    val b by com.osbin.tumbao.TumbaoApp.repo.busqueda.collectAsStateWithLifecycle()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(songId) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+    val mine = b?.takeIf { it.id == songId }
+    val secs = mine?.let { ((now - it.desde) / 1000).toInt() } ?: 0
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            (mine?.paso ?: "Cargando…") + if (secs >= 3) " ${secs} s" else "",
+            style = MaterialTheme.typography.bodySmall, color = White.copy(alpha = 0.65f))
+        if (secs >= 15) Text("Reintentar", color = White, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(top = 6.dp).clip(CircleShape).background(White.copy(alpha = 0.14f))
+                .clickable { player.retry() }.padding(horizontal = 16.dp, vertical = 6.dp))
     }
 }

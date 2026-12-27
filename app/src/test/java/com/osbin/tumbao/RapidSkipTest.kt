@@ -35,7 +35,7 @@ class RapidSkipTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Before fun setUp() {
-        dir = createTempDir("tumbao-cache")
+        dir = kotlin.io.path.createTempDirectory("tumbao-cache").toFile()
         song = File.createTempFile("song", ".bin").apply { writeBytes(ByteArray(64 * 1024) { it.toByte() }) }
         @Suppress("DEPRECATION")
         cache = SimpleCache(dir, NoOpCacheEvictor())

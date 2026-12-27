@@ -2,6 +2,14 @@
 
 <!-- Cada versión empieza con "## X.Y.Z". GitHub usa esta sección como notas de la Release y la app las muestra al avisar. -->
 
+## 0.9.4
+
+- **Canciones que se quedaban cargando, arreglado de raíz:** al cambiar rápido de canción, cada búsqueda cancelada contaba como "NewPipe falló" y, tras 3, la app mandaba todo a yt-dlp (lento en el celular) durante una hora. Ya no cuenta las cancelaciones, y aunque NewPipe falle de verdad, NewPipe y yt-dlp buscan a la vez y gana el primero.
+- **Arranque instantáneo de lo ya escuchado:** los enlaces de audio se guardan unas horas, también al cerrar la app.
+- **Se preparan las 2 siguientes de la cola**, no sólo la próxima.
+- **Mientras carga se ve qué está pasando** ("Buscando en YouTube…", "Probando yt-dlp…" y los segundos) y, si tarda, un botón **Reintentar**.
+- NewPipe actualizado a v0.27.2.
+
 ## 0.9.3
 
 - **Cambiar rápido de canción ya no se traba:** antes, si tocabas varias canciones seguidas, una podía quedarse cargando para siempre. Ahora cada canción hace una sola búsqueda, las búsquedas abandonadas se cancelan y, si YouTube no contesta, se reintenta sola en vez de quedarse esperando.

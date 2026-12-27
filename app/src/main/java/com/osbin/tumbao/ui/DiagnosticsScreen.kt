@@ -46,7 +46,7 @@ fun DiagnosticsScreen() {
     fun header() = "Tumbao ${ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName} · Android ${Build.VERSION.RELEASE} · ${Build.MODEL}\n" +
         "Motor: ${engine.label} · Calidad: ${repo.effectiveQuality()} · yt-dlp ${repo.ytdlp.version()}${if (repo.ytdlp.nightly) " (nightly)" else ""} · " +
         "Sesión YouTube: ${if (logged) "sí" else "no"}" +
-        (if (System.currentTimeMillis() < repo.preferYtDlpUntil) " · NewPipe en pausa, usando yt-dlp primero" else "")
+        (if (System.currentTimeMillis() < repo.preferYtDlpUntil) " · NewPipe viene fallando: yt-dlp arranca a la par" else "")
 
     LazyColumn(Modifier.fillMaxSize().background(T.bg).statusBarsPadding(), contentPadding = PaddingValues(bottom = nav.bottomPadding + 20.dp)) {
         item {

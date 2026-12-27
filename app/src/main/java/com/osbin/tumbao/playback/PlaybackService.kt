@@ -134,7 +134,11 @@ class PlaybackService : MediaLibraryService() {
                 maybeExtendQueue(player)
                 // Dejar lista la URL de la siguiente canción (yt-dlp tarda unos segundos)
                 val next = player.nextMediaItemIndex
-                if (next != androidx.media3.common.C.INDEX_UNSET) repo.prefetch(player.getMediaItemAt(next).mediaId)
+                if (next != androidx.media3.common.C.INDEX_UNSET) {
+                    repo.prefetch(player.getMediaItemAt(next).mediaId)
+                    // y la de después también, por si el usuario salta seguido
+                    if (next + 1 < player.mediaItemCount && player.shuffleModeEnabled.not()) repo.prefetch(player.getMediaItemAt(next + 1).mediaId)
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {

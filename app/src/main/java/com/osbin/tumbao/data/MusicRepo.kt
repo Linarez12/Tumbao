@@ -39,15 +39,56 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
 
     init {
         scope.launch { ytdlp.iniciar() }
+        scope.launch { loadUrls() }
     }
 
     // ---------- Audio: NewPipe primero (rápido), yt-dlp + sesión si YouTube bloquea ----------
     private val cache = java.util.concurrent.ConcurrentHashMap<String, ResolvedAudio>()
     /** Canciones donde NewPipe ya falló o dio 403: van directo a yt-dlp. */
-    private val forzarYtDlp = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+    private val forzarYtDlp = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     // Si NewPipe falla varias veces seguidas (YouTube cambió algo), se usa yt-dlp primero un rato
     @Volatile private var newPipeFails = 0
+    /** Cuándo falló NewPipe por última vez: si fue hace poco, yt-dlp arranca de una vez (sin esperar 4 s). */
+    @Volatile private var lastNewPipeFail = 0L
+
+    /** Lo que se está buscando ahora, para mostrarlo bajo el botón de play ("Buscando…", "Probando yt-dlp…"). */
+    data class Busqueda(val id: String, val paso: String, val desde: Long)
+    private val _busqueda = MutableStateFlow<Busqueda?>(null)
+    val busqueda: StateFlow<Busqueda?> = _busqueda
+    private fun paso(id: String, texto: String) { _busqueda.value = Busqueda(id, texto, _busqueda.value?.takeIf { it.id == id }?.desde ?: System.currentTimeMillis()) }
+    private fun listo(id: String) { if (_busqueda.value?.id == id) _busqueda.value = null }
+
+    // Las URLs de YouTube duran unas horas: se guardan en disco para que lo ya escuchado arranque al instante
+    private val urlFile by lazy { java.io.File(ctx.filesDir, "urls_audio.json") }
+    private var saveJob: Job? = null
+    private fun loadUrls() = runCatching {
+        if (!urlFile.exists()) return@runCatching
+        val now = System.currentTimeMillis()
+        val o = org.json.JSONObject(urlFile.readText())
+        o.keys().forEach { k ->
+            val j = o.getJSONObject(k)
+            val exp = j.getLong("e"); if (exp - now < 15 * 60_000) return@forEach
+            val h = j.optJSONObject("h"); val headers = mutableMapOf<String, String>()
+            h?.keys()?.forEach { hk -> headers[hk] = h.getString(hk) }
+            cache.putIfAbsent(k, ResolvedAudio(j.getString("u"), j.getString("m"), j.optInt("b"), exp, headers))
+        }
+    }
+    private fun saveUrlsSoon() {
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            delay(2000)
+            runCatching {
+                val now = System.currentTimeMillis()
+                val o = org.json.JSONObject()
+                cache.entries.filter { it.value.expiresAt - now > 15 * 60_000 }.sortedByDescending { it.value.expiresAt }.take(400).forEach { (k, v) ->
+                    o.put(k, org.json.JSONObject().put("u", v.url).put("m", v.mime).put("b", v.bitrate).put("e", v.expiresAt)
+                        .put("h", org.json.JSONObject(v.headers as Map<*, *>)))
+                }
+                val tmp = java.io.File(urlFile.path + ".tmp"); tmp.writeText(o.toString()); tmp.renameTo(urlFile)
+            }
+        }
+    }
     @Volatile var preferYtDlpUntil = 0L
         private set
 
@@ -74,10 +115,28 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
                 PlaybackLog.add(id, "NewPipe", System.currentTimeMillis() - t, true, "${it.bitrate} kbps ${it.mime}")
             }
         } catch (e: Exception) {
-            if (++newPipeFails >= 3) { preferYtDlpUntil = System.currentTimeMillis() + 60 * 60_000; newPipeFails = 0 }
             PlaybackLog.add(id, "NewPipe", System.currentTimeMillis() - t, false, e.message ?: e.javaClass.simpleName)
             throw e
         }
+    }
+
+    /**
+     * NewPipe de verdad falló (no es que se cancelara porque el usuario cambió de canción).
+     * Antes cada cancelación contaba como fallo: tras unos toques rápidos se mandaba TODO a yt-dlp
+     * por una hora y las canciones nuevas tardaban muchísimo en cargar.
+     */
+    private fun newPipeFalló() {
+        lastNewPipeFail = System.currentTimeMillis()
+        if (++newPipeFails >= 3) { preferYtDlpUntil = System.currentTimeMillis() + 20 * 60_000; newPipeFails = 0 }
+    }
+
+    /** NewPipe cancelable; anota el fallo sólo si fue un fallo real. */
+    private suspend fun npSeguro(id: String, q: EffectiveQuality): ResolvedAudio = try {
+        kotlinx.coroutines.runInterruptible(Dispatchers.IO) { np(id, q) }
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e
+    } catch (e: Exception) {
+        if (kotlinx.coroutines.currentCoroutineContext()[Job]?.isActive != false && e !is java.io.InterruptedIOException) newPipeFalló()
+        throw e
     }
 
     private suspend fun yd(id: String, q: EffectiveQuality): ResolvedAudio {
@@ -109,19 +168,27 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
         val q = effectiveQuality()
         val key = "$id|$q"
         cache[key]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it }
-        return audioFlights.getBlocking(key) { resolveNow(id, q).also { cache[key] = it } }
+        return try {
+            audioFlights.getBlocking(key) { resolveNow(id, q).also { cache[key] = it; saveUrlsSoon() } }
+        } finally { listo(id) }
     }
 
     private suspend fun resolveNow(id: String, q: EffectiveQuality): ResolvedAudio {
         val motor = library.engine.value
+        paso(id, "Buscando la canción en YouTube…")
         return when {
-            motor == Engine.NewPipe -> kotlinx.coroutines.runInterruptible(Dispatchers.IO) { np(id, q) }
-            motor == Engine.YtDlp || id in forzarYtDlp -> yd(id, q)
-            System.currentTimeMillis() < preferYtDlpUntil ->
-                try { yd(id, q) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (e: Exception) { runCatching { kotlinx.coroutines.runInterruptible(Dispatchers.IO) { np(id, q) } }.getOrElse { throw e } }
+            motor == Engine.NewPipe -> npSeguro(id, q)
+            motor == Engine.YtDlp || ytDlpForzado(id) -> { paso(id, "Buscando con yt-dlp…"); yd(id, q) }
+            // Automático: NewPipe y yt-dlp compiten; si NewPipe viene fallando, yt-dlp sale de una vez
             else -> race(id, q)
         }
+    }
+
+    /** Las canciones cuyo enlace de NewPipe dio 403 van por yt-dlp un rato (no para siempre). */
+    private fun ytDlpForzado(id: String): Boolean {
+        val t = forzarYtDlp[id] ?: return false
+        if (System.currentTimeMillis() - t > 30 * 60_000) { forzarYtDlp.remove(id); return false }
+        return true
     }
 
     private suspend fun race(id: String, q: EffectiveQuality): ResolvedAudio = kotlinx.coroutines.coroutineScope {
@@ -134,20 +201,23 @@ class MusicRepo(val library: Library, private val ctx: android.content.Context) 
             if (--pending <= 0 && !result.isCompleted) result.completeExceptionally(IllegalStateException(errors.joinToString(" · ")))
         }
         // fuera de este scope: si gana yt-dlp no hay que esperar a que NewPipe termine
-        val first = scope.launch { runCatching { kotlinx.coroutines.runInterruptible { np(id, q) } }.onSuccess { result.complete(it) }.onFailure { fail(it, "NewPipe") } }
+        val first = scope.launch { runCatching { npSeguro(id, q) }.onSuccess { result.complete(it) }.onFailure { fail(it, "NewPipe") } }
         var second: Job? = null
         val starter = launch {
             // si NewPipe falla rápido o tarda más de 4 s, entra yt-dlp
-            withTimeoutOrNull(4000) { while (first.isActive) delay(100) }
+            val ahora = System.currentTimeMillis()
+            val espera = if (ahora < preferYtDlpUntil || ahora - lastNewPipeFail < 10 * 60_000) 0L else 4000L
+            withTimeoutOrNull(espera) { while (first.isActive) delay(100) }
             if (!result.isCompleted) {
-                second = scope.launch { runCatching { yd(id, q) }.onSuccess { result.complete(it); forzarYtDlp += id }.onFailure { fail(it, "yt-dlp") } }
+                paso(id, "Probando otro camino (yt-dlp)…")
+                second = scope.launch { runCatching { yd(id, q) }.onSuccess { result.complete(it) }.onFailure { fail(it, "yt-dlp") } }
             }
         }
         try { result.await() } finally { first.cancel(); starter.cancel(); second?.cancel() }
     }
 
     /** Tras un 403 o URL vencida: se olvida la URL y la próxima vez se usa yt-dlp. */
-    fun invalidateAudio(id: String) { EffectiveQuality.entries.forEach { cache.remove("$id|$it") }; resolver.invalidate(id); forzarYtDlp += id }
+    fun invalidateAudio(id: String) { EffectiveQuality.entries.forEach { cache.remove("$id|$it") }; resolver.invalidate(id); forzarYtDlp[id] = System.currentTimeMillis() }
 
     /** Resuelve por adelantado (para que la siguiente canción arranque sin esperar a yt-dlp). */
     fun prefetch(id: String) {

@@ -150,7 +150,8 @@ class PlayerConnection(context: Context) {
     fun pause() { controller?.pause() }
     fun resume() { controller?.let { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } }
 
-    fun retry() = controller?.run { prepare(); play() }
+    /** Vuelve a intentar cargar la canción actual desde donde iba (también si se quedó cargando). */
+    fun retry() { controller?.let { c -> val pos = c.currentPosition; c.stop(); c.prepare(); if (pos > 0) c.seekTo(pos); c.play() } }
 
     fun togglePlay() = controller?.run {
         if (playerError != null || playbackState == Player.STATE_IDLE) { prepare(); play() } else if (isPlaying) pause() else play()
